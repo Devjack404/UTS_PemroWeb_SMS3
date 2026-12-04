@@ -15,6 +15,62 @@ Website sederhana untuk menampilkan aktivitas dan kegiatan sehari-hari mahasiswa
 - Autentikasi login ke database MySQL/MariaDB (prepared statement, password md5)
 - Halaman admin yang dilindungi session, serta logout
 
+## Cara Menjalankan Project
+
+Yang dibutuhkan: [XAMPP](https://www.apachefriends.org/) (Apache, PHP, dan MySQL). Koneksi internet diperlukan untuk memuat Bootstrap dari CDN.
+
+### 1. Salin project ke `htdocs`
+
+Unduh project ini (**Code → Download ZIP**, lalu ekstrak) atau clone:
+
+```bash
+git clone https://github.com/Devjack404/UTS_PemroWeb_SMS3.git latihan_php2
+```
+
+Letakkan foldernya sebagai `htdocs/pbw/latihan_php2`, sehingga `login.php` berada langsung di dalamnya.
+
+- Windows: `C:\xampp\htdocs\pbw\latihan_php2`
+- Linux: `/opt/lampp/htdocs/pbw/latihan_php2`
+
+### 2. Nyalakan Apache dan MySQL
+
+Windows: buka XAMPP Control Panel, klik **Start** pada Apache dan MySQL. Linux: `sudo /opt/lampp/lampp start`.
+
+### 3. Import database
+
+1. Buka `http://localhost/phpmyadmin`.
+2. Pilih menu **Import**, pilih file `webdailyjournal.sql`, lalu klik **Import** / **Go**.
+
+Database `webdailyjournal`, tabel `user`, dan akun awal dibuat otomatis.
+
+### 4. Buka di browser
+
+`http://localhost/pbw/latihan_php2/login.php`
+
+| Username | Password |
+|---|---|
+| `admin` | `123456` |
+
+### Jika ada kendala
+
+| Kendala | Solusi |
+|---|---|
+| Apache memakai port selain 80 (misalnya 8080) | Tambahkan port pada alamat, contoh `http://localhost:8080/pbw/latihan_php2/login.php` dan `http://localhost:8080/phpmyadmin` |
+| Apache atau MySQL gagal start | Matikan program lain yang memakai port yang sama (80, 443, atau 3306) |
+| Muncul `Connection failed` | Pastikan MySQL aktif, lalu sesuaikan username dan password di `koneksi.php` (bawaan XAMPP: `root` tanpa password) |
+| Muncul `Not Found` | Periksa nama dan letak folder di `htdocs` |
+| Kode PHP tampil sebagai teks atau file terunduh | Buka lewat `http://localhost/...`, bukan dengan klik ganda file atau Live Server |
+
+## Pengujian Login
+
+Akun awal: username `admin`, password `123456`.
+
+1. **Input kosong**: muncul peringatan dan login tidak diproses.
+2. **Username atau password salah**: tetap di halaman login.
+3. **Username dan password benar**: dialihkan ke `admin.php` dengan teks `Selamat Datang admin`.
+4. **Membuka `login.php` saat sudah login**: langsung dialihkan ke `admin.php`.
+5. **Klik Logout**: kembali ke halaman login, dan `admin.php` tidak bisa diakses lagi.
+
 ## Teknologi
 
 - HTML
@@ -55,38 +111,3 @@ Nama database: `webdailyjournal`, dengan satu tabel `user`.
 3. Jika cocok, username disimpan di `$_SESSION['username']` dan halaman dialihkan ke `admin.php`. Jika tidak, kembali ke `login.php`.
 4. `admin.php` memeriksa session. Tanpa session, pengunjung dialihkan ke `login.php`.
 5. `logout.php` menghancurkan session lalu mengalihkan ke `login.php`.
-
-## Cara Menjalankan Project
-
-Gunakan XAMPP (Apache dan MySQL).
-
-1. Jalankan **Apache** dan **MySQL** dari XAMPP.
-2. Buat database: buka `http://localhost/phpmyadmin`, lalu **Import** file `webdailyjournal.sql`.
-3. Salin folder project ke `htdocs` sebagai `pbw/latihan_php2` (Windows: `C:\xampp\htdocs`, Linux: `/opt/lampp/htdocs`).
-4. Buka `http://localhost/pbw/latihan_php2/login.php`.
-
-Konfigurasi koneksi di `koneksi.php` memakai user `root` tanpa password (bawaan XAMPP). Sesuaikan jika server database berbeda.
-
-### Perintah untuk Linux
-
-Jalankan dari folder project. Baris pertama hanya diperlukan jika Apache atau MariaDB bawaan sistem sedang aktif (port 80 dan 3306 bentrok dengan XAMPP).
-
-```bash
-sudo systemctl stop httpd mariadb
-sudo /opt/lampp/lampp start
-sudo /opt/lampp/bin/mysql -u root < webdailyjournal.sql
-sudo mkdir -p /opt/lampp/htdocs/pbw/latihan_php2
-sudo cp -r index.html login.php admin.php logout.php koneksi.php img /opt/lampp/htdocs/pbw/latihan_php2/
-```
-
-Setelah mengubah kode, ulangi perintah `cp` agar salinan di `htdocs` ikut diperbarui.
-
-## Pengujian Login
-
-Akun awal: username `admin`, password `123456`.
-
-1. **Input kosong**: muncul peringatan dan login tidak diproses.
-2. **Username atau password salah**: tetap di halaman login.
-3. **Username dan password benar**: dialihkan ke `admin.php` dengan teks `Selamat Datang admin`.
-4. **Membuka `login.php` saat sudah login**: langsung dialihkan ke `admin.php`.
-5. **Klik Logout**: kembali ke halaman login, dan `admin.php` tidak bisa diakses lagi.

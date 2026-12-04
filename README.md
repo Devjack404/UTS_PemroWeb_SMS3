@@ -12,11 +12,14 @@ Website sederhana untuk menampilkan aktivitas dan kegiatan sehari-hari mahasiswa
 - Tombol kembali ke atas
 - Menu navigasi **Login** yang mengarah ke `login.php`
 - Form login dengan validasi client-side (JavaScript) dan server-side (PHP)
+- Autentikasi login ke database MySQL/MariaDB (prepared statement, password md5)
+- Halaman admin yang dilindungi session, serta logout
 
 ## Teknologi
 
 - HTML
 - PHP
+- MySQL / MariaDB
 - Bootstrap 5.3.8
 - Bootstrap Icons
 - CSS
@@ -25,48 +28,65 @@ Website sederhana untuk menampilkan aktivitas dan kegiatan sehari-hari mahasiswa
 ## Struktur Project
 
 - `index.html` — Halaman utama My Daily Journal (memuat menu `Login` pada navbar)
-- `login.php` — Halaman form login beserta validasi JavaScript & pemrosesan PHP
+- `login.php` — Halaman form login beserta validasi JavaScript & autentikasi PHP
+- `admin.php` — Halaman admin, hanya bisa diakses setelah login
+- `logout.php` — Mengakhiri session lalu kembali ke halaman login
+- `koneksi.php` — Konfigurasi koneksi database
+- `webdailyjournal.sql` — Struktur database dan user awal
 - `img/` — Aset gambar dan icon (`logo.png`, `banner.jpg`, `keg1.jpg`–`keg5.jpg`, `gal1.jpg`–`gal5.jpg`, `profile.png`)
+
+## Database
+
+Nama database: `webdailyjournal`, dengan satu tabel `user`.
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | `INT(11)` | Primary key, auto increment |
+| `username` | `VARCHAR(50)` | Nama pengguna |
+| `password` | `TEXT` | Hash md5 dari password |
+| `foto` | `TEXT` | Belum dipakai (dikosongkan) |
+
+> md5 dipakai mengikuti materi perkuliahan. Untuk aplikasi sungguhan, gunakan `password_hash()` dan `password_verify()`.
+
+## Alur Login dan Session
+
+1. Form di `login.php` mengirim username dan password dengan method POST.
+2. Password di-hash dengan md5, lalu dicocokkan ke tabel `user` memakai prepared statement.
+3. Jika cocok, username disimpan di `$_SESSION['username']` dan halaman dialihkan ke `admin.php`. Jika tidak, kembali ke `login.php`.
+4. `admin.php` memeriksa session. Tanpa session, pengunjung dialihkan ke `login.php`.
+5. `logout.php` menghancurkan session lalu mengalihkan ke `login.php`.
 
 ## Cara Menjalankan Project
 
-Karena project ini sudah menggunakan PHP (`login.php`), halaman tidak bisa dijalankan dengan membuka file secara langsung (`file://`) atau Live Server statis. Jalankan menggunakan web server PHP dengan salah satu cara berikut:
+Gunakan XAMPP (Apache dan MySQL).
 
-### Opsi 1: Menggunakan XAMPP (Apache)
+1. Jalankan **Apache** dan **MySQL** dari XAMPP.
+2. Buat database: buka `http://localhost/phpmyadmin`, lalu **Import** file `webdailyjournal.sql`.
+3. Salin folder project ke `htdocs` sebagai `pbw/latihan_php2` (Windows: `C:\xampp\htdocs`, Linux: `/opt/lampp/htdocs`).
+4. Buka `http://localhost/pbw/latihan_php2/login.php`.
 
-1. Install dan buka **XAMPP Control Panel**, lalu klik **Start** pada module **Apache** (dan **MySQL** jika diperlukan).
-2. Salin folder project ini ke dalam direktori `htdocs` XAMPP (misalnya `C:\xampp\htdocs\pbw\latihan_php1` pada Windows, atau `/opt/lampp/htdocs/pbw/latihan_php1` pada Linux).
-3. Buka web browser dan akses melalui URL:
-   - Halaman utama: `http://localhost/pbw/latihan_php1/` (atau sesuai nama folder di dalam `htdocs`)
-   - Halaman login: `http://localhost/pbw/latihan_php1/login.php` (atau klik menu **Login** di pojok kanan atas navbar)
+Konfigurasi koneksi di `koneksi.php` memakai user `root` tanpa password (bawaan XAMPP). Sesuaikan jika server database berbeda.
 
-### Opsi 2: Menggunakan PHP Built-in Server (Terminal)
+### Perintah untuk Linux
 
-1. Pastikan PHP sudah terinstall (`php -v`).
-2. Buka terminal di dalam folder root project ini, lalu jalankan:
-   ```bash
-   php -S localhost:8000
-   ```
-3. Buka web browser dan akses:
-   - Halaman utama: `http://localhost:8000/index.html`
-   - Halaman login: `http://localhost:8000/login.php`
+Jalankan dari folder project. Baris pertama hanya diperlukan jika Apache atau MariaDB bawaan sistem sedang aktif (port 80 dan 3306 bentrok dengan XAMPP).
 
-## Pengujian Form Login (`login.php`)
+```bash
+sudo systemctl stop httpd mariadb
+sudo /opt/lampp/lampp start
+sudo /opt/lampp/bin/mysql -u root < webdailyjournal.sql
+sudo mkdir -p /opt/lampp/htdocs/pbw/latihan_php2
+sudo cp -r index.html login.php admin.php logout.php koneksi.php img /opt/lampp/htdocs/pbw/latihan_php2/
+```
 
-Kredensial dummy yang digunakan di `login.php`:
+Setelah mengubah kode, ulangi perintah `cp` agar salinan di `htdocs` ikut diperbarui.
 
-- **Username**: `admin`
-- **Password**: `123456`
+## Pengujian Login
 
-Skenario pengujian yang dapat dicoba:
+Akun awal: username `admin`, password `123456`.
 
-1. **Input kosong (JavaScript aktif)**:
-   - Jika `Username` kosong, muncul pop-up `alert("Username tidak boleh kosong!")` dan form tidak dikirim ke server.
-   - Jika `Password` kosong, muncul pop-up `alert("Password tidak boleh kosong!")` dan form tidak dikirim ke server.
-2. **Input kosong (JavaScript dinonaktifkan di browser)**:
-   - Validasi server-side PHP tetap menahan proses dan menampilkan pesan `Username tidak boleh kosong!` atau `Password tidak boleh kosong!`.
-3. **Username dan password benar** (`admin` / `123456`):
-   - Menampilkan data `$_POST` (`user : admin` dan `pass : 123456`) serta pesan `Username dan Password Benar`.
-4. **Username atau password salah**:
-   - Menampilkan data `$_POST` serta pesan `Username dan Password Salah`.
-
+1. **Input kosong**: muncul peringatan dan login tidak diproses.
+2. **Username atau password salah**: tetap di halaman login.
+3. **Username dan password benar**: dialihkan ke `admin.php` dengan teks `Selamat Datang admin`.
+4. **Membuka `login.php` saat sudah login**: langsung dialihkan ke `admin.php`.
+5. **Klik Logout**: kembali ke halaman login, dan `admin.php` tidak bisa diakses lagi.

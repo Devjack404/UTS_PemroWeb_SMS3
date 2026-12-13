@@ -1,3 +1,7 @@
+<?php
+//menyertakan code dari file koneksi
+include "koneksi.php";
+?>
 <!doctype html>
 <html lang="en">
 
@@ -89,81 +93,35 @@
     <div class="container">
       <h1 class="fw-bold display-4 pb-3">Article</h1>
       <div class="row row-cols-1 row-cols-md-3 g-4 justify-content-center">
+        <?php
+        //query untuk mengambil data article, yang terbaru tampil lebih dulu
+        $sql = "SELECT * FROM article ORDER BY tanggal DESC";
+        $hasil = $conn->query($sql);
+
+        //ulangi card sebanyak jumlah data article
+        while ($row = $hasil->fetch_assoc()) {
+        ?>
+        <!-- col begin -->
         <div class="col">
           <div class="card h-100">
-            <img src="img/keg1.jpg" class="card-img-top" alt="Perpustakaan Kampus" />
+            <?php if ($row['gambar'] != '') { ?>
+            <img src="img/<?= htmlspecialchars($row['gambar']) ?>" class="card-img-top" alt="<?= htmlspecialchars($row['judul']) ?>" />
+            <?php } ?>
             <div class="card-body">
-              <h5 class="card-title">Perpustakaan Kampus</h5>
+              <h5 class="card-title"><?= htmlspecialchars($row['judul']) ?></h5>
               <p class="card-text">
-                Tempat tenang dan nyaman untuk mencari referensi buku, jurnal ilmiah, dan menyelesaikan tugas-tugas
-                perkuliahan dengan fokus.
+                <?= nl2br(htmlspecialchars($row['isi'])) ?>
               </p>
             </div>
             <div class="card-footer">
-              <small class="text-body-secondary">Last updated 3 mins ago</small>
+              <small class="text-body-secondary"><?= $row['tanggal'] ?></small>
             </div>
           </div>
         </div>
-        <div class="col">
-          <div class="card h-100">
-            <img src="img/keg2.jpg" class="card-img-top" alt="Ruang Kelas" />
-            <div class="card-body">
-              <h5 class="card-title">Ruang Kelas</h5>
-              <p class="card-text">
-                Suasana ruang belajar yang kondusif tempat mahasiswa berinteraksi, berdiskusi dengan dosen, dan
-                memperoleh wawasan baru setiap harinya.
-              </p>
-            </div>
-            <div class="card-footer">
-              <small class="text-body-secondary">Last updated 3 mins ago</small>
-            </div>
-          </div>
-        </div>
-        <div class="col">
-          <div class="card h-100">
-            <img src="img/keg3.jpg" class="card-img-top" alt="Kelompok Belajar" />
-            <div class="card-body">
-              <h5 class="card-title">Kelompok Belajar</h5>
-              <p class="card-text">
-                Kolaborasi bersama teman seangkatan dalam membedah materi kuliah, bertukar ide, dan menyelesaikan proyek
-                kelompok secara produktif.
-              </p>
-            </div>
-            <div class="card-footer">
-              <small class="text-body-secondary">Last updated 3 mins ago</small>
-            </div>
-          </div>
-        </div>
-        <div class="col">
-          <div class="card h-100">
-            <img src="img/keg4.jpg" class="card-img-top" alt="Laboratorium Komputer" />
-            <div class="card-body">
-              <h5 class="card-title">Laboratorium Komputer</h5>
-              <p class="card-text">
-                Praktikum pemrograman dan eksplorasi teknologi digital dengan bimbingan asisten laboratorium untuk
-                mengasah keterampilan teknis.
-              </p>
-            </div>
-            <div class="card-footer">
-              <small class="text-body-secondary">Last updated 3 mins ago</small>
-            </div>
-          </div>
-        </div>
-        <div class="col">
-          <div class="card h-100">
-            <img src="img/keg5.jpg" class="card-img-top" alt="Organisasi Mahasiswa" />
-            <div class="card-body">
-              <h5 class="card-title">Organisasi Mahasiswa</h5>
-              <p class="card-text">
-                Mengembangkan soft skills kepemimpinan, komunikasi, dan relasi pertemanan melalui berbagai kepanitiaan
-                dan komunitas kampus.
-              </p>
-            </div>
-            <div class="card-footer">
-              <small class="text-body-secondary">Last updated 3 mins ago</small>
-            </div>
-          </div>
-        </div>
+        <!-- col end -->
+        <?php
+        }
+        ?>
       </div>
     </div>
   </section>

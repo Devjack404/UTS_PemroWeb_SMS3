@@ -1,10 +1,10 @@
 # My Daily Journal
 
-Website sederhana untuk menampilkan aktivitas dan kegiatan sehari-hari mahasiswa, dilengkapi dengan halaman login menggunakan PHP dan Bootstrap 5.
+Website sederhana untuk menampilkan aktivitas dan kegiatan sehari-hari mahasiswa, dilengkapi dengan login dan halaman admin untuk mengelola artikel menggunakan PHP dan Bootstrap 5.
 
 ## Fitur
 
-- Halaman artikel dan galeri kegiatan
+- Artikel ditampilkan dinamis dari database, serta galeri kegiatan
 - Jadwal kuliah
 - Profil mahasiswa
 - Tampilan dark mode dan light mode
@@ -14,6 +14,8 @@ Website sederhana untuk menampilkan aktivitas dan kegiatan sehari-hari mahasiswa
 - Form login dengan validasi client-side (JavaScript) dan server-side (PHP)
 - Autentikasi login ke database MySQL/MariaDB (prepared statement, password md5)
 - Halaman admin yang dilindungi session, serta logout
+- Dashboard berisi jumlah artikel
+- Tambah, edit, dan hapus artikel lewat modal Bootstrap, termasuk unggah gambar (JPG, JPEG, PNG, GIF, maksimal 500 KB)
 
 ## Cara Menjalankan Project
 
@@ -24,13 +26,13 @@ Yang dibutuhkan: [XAMPP](https://www.apachefriends.org/) (Apache, PHP, dan MySQL
 Unduh project ini (**Code → Download ZIP**, lalu ekstrak) atau clone:
 
 ```bash
-git clone https://github.com/Devjack404/UTS_PemroWeb_SMS3.git latihan_php2
+git clone https://github.com/Devjack404/UTS_PemroWeb_SMS3.git latihan_php3
 ```
 
-Letakkan foldernya sebagai `htdocs/pbw/latihan_php2`, sehingga `login.php` berada langsung di dalamnya.
+Letakkan foldernya sebagai `htdocs/pbw/latihan_php3`, sehingga `login.php` berada langsung di dalamnya.
 
-- Windows: `C:\xampp\htdocs\pbw\latihan_php2`
-- Linux: `/opt/lampp/htdocs/pbw/latihan_php2`
+- Windows: `C:\xampp\htdocs\pbw\latihan_php3`
+- Linux: `/opt/lampp/htdocs/pbw/latihan_php3`
 
 ### 2. Nyalakan Apache dan MySQL
 
@@ -41,11 +43,18 @@ Windows: buka XAMPP Control Panel, klik **Start** pada Apache dan MySQL. Linux: 
 1. Buka `http://localhost/phpmyadmin`.
 2. Pilih menu **Import**, pilih file `webdailyjournal.sql`, lalu klik **Import** / **Go**.
 
-Database `webdailyjournal`, tabel `user`, dan akun awal dibuat otomatis.
+Database `webdailyjournal`, tabel `user` dan `article`, akun awal, dan 5 artikel awal dibuat otomatis. Jika database dari latihan sebelumnya sudah ada, import ulang file ini aman: tabel `article` ditambahkan tanpa mengubah data `user`.
+
+Khusus Linux: beri Apache izin menulis ke folder gambar supaya unggah dan hapus gambar berhasil.
+
+```bash
+sudo chown -R daemon /opt/lampp/htdocs/pbw/latihan_php3/img
+```
 
 ### 4. Buka di browser
 
-`http://localhost/pbw/latihan_php2/login.php`
+- Halaman utama: `http://localhost/pbw/latihan_php3/`
+- Login admin: `http://localhost/pbw/latihan_php3/login.php`
 
 | Username | Password |
 |---|---|
@@ -55,9 +64,11 @@ Database `webdailyjournal`, tabel `user`, dan akun awal dibuat otomatis.
 
 | Kendala | Solusi |
 |---|---|
-| Apache memakai port selain 80 (misalnya 8080) | Tambahkan port pada alamat, contoh `http://localhost:8080/pbw/latihan_php2/login.php` dan `http://localhost:8080/phpmyadmin` |
+| Apache memakai port selain 80 (misalnya 8080) | Tambahkan port pada alamat, contoh `http://localhost:8080/pbw/latihan_php3/login.php` dan `http://localhost:8080/phpmyadmin` |
 | Apache atau MySQL gagal start | Matikan program lain yang memakai port yang sama (80, 443, atau 3306) |
+| Linux: muncul `Another web server is already running` karena port 80 dipakai program lain | Ubah `Listen 80` menjadi `Listen 8080` di `/opt/lampp/etc/httpd.conf`, lalu nyalakan Apache dengan `sudo /opt/lampp/bin/apachectl -k start -E /opt/lampp/logs/error_log -DPHP`. Skrip `lampp start` selalu mengecek port 80, jadi tetap gagal walaupun port sudah diganti. Buka alamatnya dengan `:8080` |
 | Muncul `Connection failed` | Pastikan MySQL aktif, lalu sesuaikan username dan password di `koneksi.php` (bawaan XAMPP: `root` tanpa password) |
+| Gambar gagal diunggah (`there was an error uploading your file`) | Pastikan Apache punya izin menulis ke folder `img` (lihat langkah 3) |
 | Muncul `Not Found` | Periksa nama dan letak folder di `htdocs` |
 | Kode PHP tampil sebagai teks atau file terunduh | Buka lewat `http://localhost/...`, bukan dengan klik ganda file atau Live Server |
 
@@ -67,9 +78,18 @@ Akun awal: username `admin`, password `123456`.
 
 1. **Input kosong**: muncul peringatan dan login tidak diproses.
 2. **Username atau password salah**: tetap di halaman login.
-3. **Username dan password benar**: dialihkan ke `admin.php` dengan teks `Selamat Datang admin`.
+3. **Username dan password benar**: dialihkan ke `admin.php` dan tampil Dashboard.
 4. **Membuka `login.php` saat sudah login**: langsung dialihkan ke `admin.php`.
 5. **Klik Logout**: kembali ke halaman login, dan `admin.php` tidak bisa diakses lagi.
+
+## Pengujian Artikel
+
+Login, lalu buka menu **Article**.
+
+1. **Tambah**: klik **Tambah Article**, isi form, lalu simpan. Artikel muncul di tabel dan di halaman utama.
+2. **Edit**: klik ikon pensil. Jika gambar baru tidak dipilih, gambar lama tetap dipakai. Jika diganti, file gambar lama dihapus.
+3. **Hapus**: klik ikon silang, lalu konfirmasi. Data dan file gambarnya di folder `img` ikut terhapus.
+4. **File bukan gambar atau lebih dari 500 KB**: muncul pesan penolakan dan data tidak disimpan.
 
 ## Teknologi
 
@@ -83,17 +103,22 @@ Akun awal: username `admin`, password `123456`.
 
 ## Struktur Project
 
-- `index.html` — Halaman utama My Daily Journal (memuat menu `Login` pada navbar)
+- `index.php` — Halaman utama My Daily Journal, artikelnya dibaca dari database (memuat menu `Login` pada navbar)
 - `login.php` — Halaman form login beserta validasi JavaScript & autentikasi PHP
-- `admin.php` — Halaman admin, hanya bisa diakses setelah login
+- `admin.php` — Induk halaman admin, isinya ditentukan parameter `page`, hanya bisa diakses setelah login
+- `dashboard.php` — Isi menu Dashboard (jumlah artikel)
+- `article.php` — Isi menu Article (tabel, modal, dan proses tambah/edit/hapus)
+- `upload_foto.php` — Fungsi pengecekan dan unggah gambar
 - `logout.php` — Mengakhiri session lalu kembali ke halaman login
 - `koneksi.php` — Konfigurasi koneksi database
-- `webdailyjournal.sql` — Struktur database dan user awal
+- `webdailyjournal.sql` — Struktur database, user awal, dan artikel awal
 - `img/` — Aset gambar dan icon (`logo.png`, `banner.jpg`, `keg1.jpg`–`keg5.jpg`, `gal1.jpg`–`gal5.jpg`, `profile.png`)
 
 ## Database
 
-Nama database: `webdailyjournal`, dengan satu tabel `user`.
+Nama database: `webdailyjournal`, dengan dua tabel.
+
+### Tabel `user`
 
 | Kolom | Tipe | Keterangan |
 |---|---|---|
@@ -101,6 +126,17 @@ Nama database: `webdailyjournal`, dengan satu tabel `user`.
 | `username` | `VARCHAR(50)` | Nama pengguna |
 | `password` | `TEXT` | Hash md5 dari password |
 | `foto` | `TEXT` | Belum dipakai (dikosongkan) |
+
+### Tabel `article`
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | `INT(11)` | Primary key, auto increment |
+| `judul` | `TEXT` | Judul artikel |
+| `isi` | `TEXT` | Isi artikel |
+| `gambar` | `TEXT` | Nama file gambar di folder `img` |
+| `tanggal` | `DATETIME` | Waktu artikel terakhir disimpan |
+| `username` | `VARCHAR(50)` | User yang menyimpan artikel |
 
 > md5 dipakai mengikuti materi perkuliahan. Untuk aplikasi sungguhan, gunakan `password_hash()` dan `password_verify()`.
 

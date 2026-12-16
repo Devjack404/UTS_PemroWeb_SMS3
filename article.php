@@ -15,6 +15,7 @@
       </div>
     </div>
   </div>
+  <div id="aiNotice"></div>
   <div class="row">
     <div class="table-responsive">
       <table class="table table-hover">
@@ -23,7 +24,8 @@
             <th>No</th>
             <th class="w-25">Judul</th>
             <th class="w-50">Isi</th>
-            <th class="w-50">Gambar</th>
+            <th>Gambar</th>
+            <th>Tag &amp; Mood (AI)</th>
             <th class="w-25">Aksi</th>
           </tr>
         </thead>
@@ -42,6 +44,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <form method="post" action="" enctype="multipart/form-data">
+            <?= csrf_field() ?>
             <div class="modal-body">
               <div class="mb-3">
                 <label for="judul" class="form-label">Judul</label>
@@ -93,6 +96,77 @@
       loadData(keyword);
     }
   });
+
+  const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
+  // tampilkan pesan di atas tabel (teks biasa, bukan HTML, supaya aman)
+  function tampilPesan(teks, jenis) {
+    const div = document.createElement("div");
+    div.className = "alert alert-" + jenis + " alert-dismissible fade show";
+    div.textContent = teks;
+    const tutup = document.createElement("button");
+    tutup.type = "button";
+    tutup.className = "btn-close";
+    tutup.setAttribute("data-bs-dismiss", "alert");
+    div.appendChild(tutup);
+    $("#aiNotice").empty().append(div);
+  }
+
+  // tombol Analisis AI (delegasi event karena baris tabel dimuat lewat AJAX)
+  $("#result").on("click", ".btn-ai", function() {
+    const tombol = $(this);
+    const id = tombol.data("id");
+    const ulang = tombol.data("ulang") ? "1" : "0";
+    tombol.prop("disabled", true).html('<span class="spinner-border spinner-border-sm"></span> Menganalisis...');
+
+    $.ajax({
+      url: "ai/analyze.php",
+      type: "POST",
+      dataType: "json",
+      data: { article_id: id, ulang: ulang, csrf_token: csrfToken },
+      success: function(res) {
+        tampilPesan(res.dari_cache ? "Hasil AI sudah ada, ditampilkan dari database." : "Analisis AI berhasil disimpan.", "success");
+        loadData($("#search").val());
+      },
+      error: function(xhr) {
+        let pesan = "Analisis AI gagal. Silakan isi tag dan mood secara manual.";
+        if (xhr.responseJSON && xhr.responseJSON.pesan) {
+          pesan = xhr.responseJSON.pesan;
+        }
+        tampilPesan(pesan, "warning");
+        // jalur cadangan: buka form manual untuk artikel ini
+        const modal = document.getElementById("modalManual" + id);
+        if (modal) {
+          bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+        tombol.prop("disabled", false).html('<i class="bi bi-stars"></i> Coba lagi');
+      }
+    });
+  });
+
+  // simpan tag dan mood manual
+  $("#result").on("submit", ".form-manual", function(ev) {
+    ev.preventDefault();
+    const form = $(this);
+    const modalEl = form.closest(".modal")[0];
+    $.ajax({
+      url: form.attr("action"),
+      type: "POST",
+      dataType: "json",
+      data: form.serialize(),
+      success: function() {
+        modalEl.addEventListener("hidden.bs.modal", function() {
+          tampilPesan("Tag dan mood manual tersimpan.", "success");
+          loadData($("#search").val());
+        }, { once: true });
+        bootstrap.Modal.getInstance(modalEl).hide();
+      },
+      error: function(xhr) {
+        const pesan = xhr.responseJSON && xhr.responseJSON.pesan ? xhr.responseJSON.pesan : "Gagal menyimpan.";
+        tampilPesan(pesan, "danger");
+      }
+    });
+  });
 </script>
 
 <?php
@@ -109,6 +183,7 @@ function hapus_gambar($nama) {
 
 //jika tombol simpan diklik
 if (isset($_POST['simpan'])) {
+    csrf_wajib();
     $judul = $_POST['judul'];
     $isi = $_POST['isi'];
     $tanggal = date("Y-m-d H:i:s");
@@ -129,7 +204,7 @@ if (isset($_POST['simpan'])) {
         } else {
             //jika false maka message berisi pesan error, tampilkan dalam alert
             echo "<script>
-                alert('" . $cek_upload['message'] . "');
+                alert(" . json_encode($cek_upload['message']) . ");
                 document.location='admin.php?page=article';
             </script>";
             die;
@@ -187,6 +262,7 @@ if (isset($_POST['simpan'])) {
 
 //jika tombol hapus diklik
 if (isset($_POST['hapus'])) {
+    csrf_wajib();
     $id = $_POST['id'];
 
     $stmt = $conn->prepare("DELETE FROM article WHERE id = ?");

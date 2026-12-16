@@ -1,6 +1,15 @@
 <?php
 //menyertakan code dari file koneksi
 include "koneksi.php";
+include "partials/article_cards.php";
+
+//daftar tag untuk tombol filter, dan bulan terakhir yang punya data mood untuk kalender
+$semuaTag = ambil_semua_tag($conn);
+$bulanMood = date('Y-m');
+$qb = $conn->query("SELECT DATE_FORMAT(MAX(a.tanggal), '%Y-%m') AS bln FROM article a JOIN article_ai ai ON ai.article_id = a.id");
+if ($qb && ($rb = $qb->fetch_assoc()) && $rb['bln']) {
+    $bulanMood = $rb['bln'];
+}
 ?>
 <!doctype html>
 <html lang="en">
@@ -34,6 +43,9 @@ include "koneksi.php";
           </li>
           <li class="nav-item">
             <a class="nav-link" href="#gallery">Gallery</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#mood">Mood</a>
           </li>
 
           <li class="nav-item">
@@ -92,36 +104,17 @@ include "koneksi.php";
   <section id="article" class="text-center p-5">
     <div class="container">
       <h1 class="fw-bold display-4 pb-3">Article</h1>
-      <div class="row row-cols-1 row-cols-md-3 g-4 justify-content-center">
-        <?php
-        //query untuk mengambil data article, yang terbaru tampil lebih dulu
-        $sql = "SELECT * FROM article ORDER BY tanggal DESC";
-        $hasil = $conn->query($sql);
-
-        //ulangi card sebanyak jumlah data article
-        while ($row = $hasil->fetch_assoc()) {
-        ?>
-        <!-- col begin -->
-        <div class="col">
-          <div class="card h-100">
-            <?php if ($row['gambar'] != '') { ?>
-            <img src="img/<?= htmlspecialchars($row['gambar']) ?>" class="card-img-top" alt="<?= htmlspecialchars($row['judul']) ?>" />
-            <?php } ?>
-            <div class="card-body">
-              <h5 class="card-title"><?= htmlspecialchars($row['judul']) ?></h5>
-              <p class="card-text">
-                <?= nl2br(htmlspecialchars($row['isi'])) ?>
-              </p>
-            </div>
-            <div class="card-footer">
-              <small class="text-body-secondary"><?= $row['tanggal'] ?></small>
-            </div>
-          </div>
-        </div>
-        <!-- col end -->
-        <?php
-        }
-        ?>
+      <?php if (count($semuaTag) > 0) { ?>
+      <!-- filter tag hasil analisis AI / input manual -->
+      <div class="mb-4" role="group" aria-label="Filter artikel per tag">
+        <button type="button" class="btn btn-sm btn-danger btn-filter-tag me-1 mb-1" data-tag="" aria-pressed="true">Semua</button>
+        <?php foreach ($semuaTag as $tag => $jumlah) { ?>
+        <button type="button" class="btn btn-sm btn-outline-danger btn-filter-tag me-1 mb-1" data-tag="<?= e($tag) ?>" aria-pressed="false">#<?= e($tag) ?> (<?= (int)$jumlah ?>)</button>
+        <?php } ?>
+      </div>
+      <?php } ?>
+      <div id="daftarArtikel" class="row row-cols-1 row-cols-md-3 g-4 justify-content-center">
+        <?php tampil_kartu_artikel($conn); ?>
       </div>
     </div>
   </section>
@@ -133,21 +126,21 @@ include "koneksi.php";
       <h1 class="fw-bold display-4 pb-3">Gallery</h1>
       <div id="carouselExample" class="carousel slide">
         <div class="carousel-inner">
-          <div class="carousel-item active">
-            <img src="img/gal1.jpg" class="d-block w-100" alt="Gallery 1" />
+          <?php
+          //foto galeri dibaca dari database (dikelola lewat admin)
+          $qg = $conn->query("SELECT judul, gambar, alt_text FROM gallery ORDER BY tanggal DESC, id DESC");
+          $adaFoto = false;
+          while ($g = $qg->fetch_assoc()) {
+              $adaFoto = true;
+          ?>
+          <div class="carousel-item <?= $adaFoto && !isset($sudahAktif) ? 'active' : '' ?>">
+            <img src="img/<?= e($g['gambar']) ?>" class="d-block w-100" alt="<?= e($g['alt_text'] ?: $g['judul']) ?>" />
+            <div class="carousel-caption d-none d-md-block"><span class="badge text-bg-dark"><?= e($g['judul']) ?></span></div>
           </div>
-          <div class="carousel-item">
-            <img src="img/gal2.jpg" class="d-block w-100" alt="Gallery 2" />
-          </div>
-          <div class="carousel-item">
-            <img src="img/gal3.jpg" class="d-block w-100" alt="Gallery 3" />
-          </div>
-          <div class="carousel-item">
-            <img src="img/gal4.jpg" class="d-block w-100" alt="Gallery 4" />
-          </div>
-          <div class="carousel-item">
-            <img src="img/gal5.jpg" class="d-block w-100" alt="Gallery 5" />
-          </div>
+          <?php $sudahAktif = true; } ?>
+          <?php if (!$adaFoto) { ?>
+          <div class="carousel-item active p-5"><p class="text-body-secondary mb-0">Belum ada foto galeri.</p></div>
+          <?php } ?>
         </div>
         <button class="carousel-control-prev" type="button" data-bs-target="#carouselExample" data-bs-slide="prev">
           <span class="carousel-control-prev-icon" aria-hidden="true"></span>
@@ -161,6 +154,16 @@ include "koneksi.php";
     </div>
   </section>
   <!-- akhir galeri -->
+
+  <!-- awal kalender mood -->
+  <section id="mood" class="text-center p-5">
+    <div class="container">
+      <h1 class="fw-bold display-4 pb-3">Kalender Mood</h1>
+      <p class="text-body-secondary">Warna tiap tanggal menunjukkan mood jurnal hari itu (hasil analisis AI atau input manual).</p>
+      <div id="kalenderMood" class="mx-auto" style="max-width: 480px;" data-bulan="<?= e($bulanMood) ?>"></div>
+    </div>
+  </section>
+  <!-- akhir kalender mood -->
 
   <!-- awal jadwal kuliah -->
   <section id="schedule" class="text-center p-5">
@@ -377,6 +380,7 @@ include "koneksi.php";
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
     crossorigin="anonymous"></script>
+  <script src="assets/js/smart-journal.js"></script>
 
   <!-- Theme Switcher CSS -->
   <style>

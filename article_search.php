@@ -1,11 +1,21 @@
 <?php
+session_start();
 include "koneksi.php";
+
+//endpoint AJAX khusus admin: tanpa login tidak boleh melihat daftar maupun form edit
+if (!isset($_SESSION['username'])) {
+    http_response_code(401);
+    exit;
+}
 
 $keyword = $_POST['keyword'] ?? '';
 
-$sql = "SELECT * FROM article
-        WHERE judul LIKE ? OR isi LIKE ? OR tanggal LIKE ? OR username LIKE ?
-        ORDER BY tanggal DESC";
+//LEFT JOIN: artikel tanpa hasil AI tetap tampil
+$sql = "SELECT a.*, ai.tags, ai.mood, ai.mood_word, ai.sumber AS ai_sumber, ai.status AS ai_status
+        FROM article a
+        LEFT JOIN article_ai ai ON ai.article_id = a.id
+        WHERE a.judul LIKE ? OR a.isi LIKE ? OR a.tanggal LIKE ? OR a.username LIKE ?
+        ORDER BY a.tanggal DESC";
 
 $stmt = $conn->prepare($sql);
 $search = "%" . $keyword . "%";
@@ -16,11 +26,11 @@ $hasil = $stmt->get_result();
 
 $no = 1;
 while ($row = $hasil->fetch_assoc()) {
-    $safeKeyword = htmlspecialchars($keyword);
-    $judulRaw = htmlspecialchars($row["judul"] ?? '');
-    $tanggalRaw = htmlspecialchars($row["tanggal"] ?? '');
-    $usernameRaw = htmlspecialchars($row["username"] ?? '');
-    $isiRaw = htmlspecialchars($row["isi"] ?? '');
+    $safeKeyword = e($keyword);
+    $judulRaw = e($row["judul"] ?? '');
+    $tanggalRaw = e($row["tanggal"] ?? '');
+    $usernameRaw = e($row["username"] ?? '');
+    $isiRaw = e($row["isi"] ?? '');
 
     if ($safeKeyword !== '') {
         $highlight = '<span class="bg-danger-subtle">' . $safeKeyword . '</span>';
@@ -47,10 +57,75 @@ while ($row = $hasil->fetch_assoc()) {
       <?php
       if ($row["gambar"] != '') {
           if (file_exists('img/' . $row["gambar"])) {
-              echo '<img src="img/' . htmlspecialchars($row["gambar"]) . '" class="img-fluid" alt="Gambar Artikel">';
+              echo '<img src="img/' . e($row["gambar"]) . '" class="img-fluid" alt="Gambar Artikel">';
           }
       }
       ?>
+    </td>
+    <td style="min-width: 150px;">
+      <?php
+      $moodKelas = ['positif' => 'success', 'netral' => 'secondary', 'negatif' => 'danger'];
+      if ($row["mood"]) {
+          echo '<span class="badge text-bg-' . e($moodKelas[$row["mood"]] ?? 'secondary') . '">' . e($row["mood"]) . ($row["mood_word"] != '' ? ' &middot; ' . e($row["mood_word"]) : '') . '</span><br>';
+          foreach (explode(',', (string)$row["tags"]) as $t) {
+              if ($t !== '') {
+                  echo '<span class="badge rounded-pill text-bg-light border me-1 mt-1">#' . e($t) . '</span>';
+              }
+          }
+          echo '<div class="small text-body-secondary mt-1">' . ($row["ai_sumber"] === 'ai' ? 'oleh AI' : 'manual') . ($row["ai_status"] === 'gagal' ? ' &middot; analisis ulang gagal' : '') . '</div>';
+      } else {
+          echo '<span class="text-body-secondary small">Belum dianalisis</span>';
+      }
+      ?>
+      <div class="mt-2 d-flex flex-wrap gap-1">
+        <?php if (ai_aktif()) { ?>
+        <button type="button" class="btn btn-sm btn-outline-danger btn-ai" data-id="<?= (int)$row["id"] ?>" data-ulang="<?= $row["mood"] ? '1' : '0' ?>">
+          <i class="bi bi-stars"></i> <?= $row["mood"] ? 'Analisis ulang' : 'Analisis AI' ?>
+        </button>
+        <?php } ?>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalManual<?= (int)$row["id"] ?>">
+          <i class="bi bi-pencil-square"></i> Manual
+        </button>
+      </div>
+
+      <!-- Awal Modal Tag dan Mood Manual (jalur cadangan tanpa AI) -->
+      <div class="modal fade" id="modalManual<?= (int)$row["id"] ?>" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h1 class="modal-title fs-5">Tag dan Mood Manual</h1>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form class="form-manual" method="post" action="ai/manual.php">
+              <div class="modal-body">
+                <input type="hidden" name="article_id" value="<?= (int)$row["id"] ?>">
+                <?= csrf_field() ?>
+                <div class="mb-3">
+                  <label class="form-label">Tag (pisahkan dengan koma, maksimal 5)</label>
+                  <input type="text" class="form-control" name="tags" value="<?= e($row["tags"] ?? '') ?>" placeholder="kuliah, tugas, kelompok" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Mood</label>
+                  <select class="form-select" name="mood" required>
+                    <?php foreach (['positif', 'netral', 'negatif'] as $m) { ?>
+                      <option value="<?= $m ?>" <?= ($row["mood"] ?? '') === $m ? 'selected' : '' ?>><?= $m ?></option>
+                    <?php } ?>
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Kata suasana (opsional)</label>
+                  <input type="text" class="form-control" name="mood_word" value="<?= e($row["mood_word"] ?? '') ?>" placeholder="senang" maxlength="30">
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="submit" class="btn btn-primary">Simpan</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      <!-- Akhir Modal Manual -->
     </td>
     <td>
       <a href="#" title="edit" class="badge rounded-pill text-bg-success" data-bs-toggle="modal" data-bs-target="#modalEdit<?= $row["id"] ?>"><i class="bi bi-pencil"></i></a>
@@ -65,6 +140,7 @@ while ($row = $hasil->fetch_assoc()) {
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="post" action="" enctype="multipart/form-data">
+              <?= csrf_field() ?>
               <div class="modal-body">
                 <div class="mb-3">
                   <label for="judul<?= $row["id"] ?>" class="form-label">Judul</label>
@@ -84,11 +160,11 @@ while ($row = $hasil->fetch_assoc()) {
                   <?php
                   if ($row["gambar"] != '') {
                       if (file_exists('img/' . $row["gambar"])) {
-                          echo '<br><img src="img/' . htmlspecialchars($row["gambar"]) . '" class="img-fluid" alt="Gambar Artikel">';
+                          echo '<br><img src="img/' . e($row["gambar"]) . '" class="img-fluid" alt="Gambar Artikel">';
                       }
                   }
                   ?>
-                  <input type="hidden" name="gambar_lama" value="<?= htmlspecialchars($row["gambar"] ?? '') ?>">
+                  <input type="hidden" name="gambar_lama" value="<?= e($row["gambar"] ?? '') ?>">
                 </div>
               </div>
               <div class="modal-footer">
@@ -110,11 +186,12 @@ while ($row = $hasil->fetch_assoc()) {
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="post" action="" enctype="multipart/form-data">
+              <?= csrf_field() ?>
               <div class="modal-body">
                 <div class="mb-3">
                   <span class="form-label">Yakin akan menghapus artikel "<strong><?= $judulRaw ?></strong>"?</span>
                   <input type="hidden" name="id" value="<?= $row["id"] ?>">
-                  <input type="hidden" name="gambar" value="<?= htmlspecialchars($row["gambar"] ?? '') ?>">
+                  <input type="hidden" name="gambar" value="<?= e($row["gambar"] ?? '') ?>">
                 </div>
               </div>
               <div class="modal-footer">

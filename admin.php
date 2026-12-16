@@ -17,6 +17,7 @@ if (!isset($_SESSION['username'])) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="<?= e(csrf_token()) ?>" />
   <title>My Daily Journal | Admin</title>
   <link rel="icon" href="img/logo.png" />
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -56,9 +57,15 @@ if (!isset($_SESSION['username'])) {
           <li class="nav-item">
             <a class="nav-link" href="admin.php?page=article">Article</a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link" href="admin.php?page=gallery">Gallery</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="admin.php?page=ailog">AI Log</a>
+          </li>
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle text-danger fw-bold" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <?= htmlspecialchars($_SESSION['username']) ?>
+              <?= e($_SESSION['username']) ?>
             </a>
             <ul class="dropdown-menu dropdown-menu-end">
               <li><a class="dropdown-item" href="logout.php">Logout</a></li>
@@ -83,11 +90,11 @@ if (!isset($_SESSION['username'])) {
 
       //hanya halaman dalam daftar ini yang boleh di-include, supaya
       //parameter page di url tidak bisa dipakai membuka file lain
-      if (!in_array($page, ["dashboard", "article"], true)) {
+      if (!in_array($page, ["dashboard", "article", "gallery", "ailog"], true)) {
           $page = "dashboard";
       }
 
-      echo '<h4 class="lead display-6 pb-2 border-bottom border-danger-subtle">' . ucfirst($page) . '</h4>';
+      echo '<h4 class="lead display-6 pb-2 border-bottom border-danger-subtle">' . e($page === 'ailog' ? 'AI Log' : ucfirst($page)) . '</h4>';
       include($page . ".php");
       ?>
     </div>

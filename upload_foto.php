@@ -31,6 +31,17 @@ function upload_foto($File){
         $uploadOk = 0;
     }
 
+    // Cek isi file asli (MIME), bukan hanya ekstensinya
+    if ($uploadOk == 1) {
+        $mimeOk = array('image/jpeg', 'image/png', 'image/gif');
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $TmpLocation !== '' && is_uploaded_file($TmpLocation) ? $finfo->file($TmpLocation) : '';
+        if (!in_array($mime, $mimeOk, true) || @getimagesize($TmpLocation) === false) {
+            $message .= "Sorry, the file content is not a valid image. ";
+            $uploadOk = 0;
+        }
+    }
+
     // Check if $uploadOk is set to 0 by an error
     if ($uploadOk == 0) {
         $message .= "Sorry, your file was not uploaded. ";
@@ -38,7 +49,8 @@ function upload_foto($File){
     } else {
         //if everything is ok, try to upload file
         //Create new filename:
-        $NewName = date("YmdHis") . '.' . $FileExt;
+        //nama dibuat server (tanggal + acak) supaya unik dan tidak memakai nama dari pengguna
+        $NewName = date("YmdHis") . bin2hex(random_bytes(3)) . '.' . $FileExt;
         $UploadDestination = "img/" . $NewName;
 
         if (move_uploaded_file($TmpLocation, $UploadDestination)) {

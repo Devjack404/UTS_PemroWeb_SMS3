@@ -19,6 +19,7 @@ if (!isset($_SESSION['username'])) {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>My Daily Journal | Admin</title>
   <link rel="icon" href="img/logo.png" />
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css"

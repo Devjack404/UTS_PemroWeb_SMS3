@@ -1,0 +1,5 @@
+# Lindungi file konfigurasi dan dump database dari akses langsung lewat URL
+<FilesMatch "^(config(\.example)?\.php|database\.sql|webdailyjournal\.sql)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes

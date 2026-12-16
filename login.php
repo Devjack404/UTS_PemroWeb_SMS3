@@ -28,38 +28,46 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     // Cek password kosong
     $pesan = "Password tidak boleh kosong!";
   } else {
-    //jika lolos semua validasi
-    $username = $userInput;
-    $password = md5($passInput); //enkripsi md5 supaya sama dengan password yang tersimpan di database
-
-    //prepared statement
-    $stmt = $conn->prepare("SELECT *
-                            FROM user
-                            WHERE username=? AND password=?");
-
-    //parameter binding
-    $stmt->bind_param("ss", $username, $password); //username string dan password string
-
-    //database executes the statement
+    //jika lolos semua validasi, cari user berdasarkan username (prepared statement)
+    $stmt = $conn->prepare("SELECT id, username, password FROM user WHERE username=?");
+    $stmt->bind_param("s", $userInput);
     $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
 
-    //menampung hasil eksekusi
-    $hasil = $stmt->get_result();
-
-    //mengambil baris dari hasil sebagai array asosiatif
-    $row = $hasil->fetch_array(MYSQLI_ASSOC);
-
-    //check apakah ada baris hasil data user yang cocok
-    if (!empty($row)) {
-      //jika data ada (berhasil), simpan username dalam session
-      $_SESSION['username'] = $username;
-      //alihkan ke halaman admin
-      header("location:admin.php");
-    } else {
-      //jika data tidak ada (gagal), tetap di halaman login
-      header("location:login.php");
+    $cocok = false;
+    if ($row) {
+      $hash = $row['password'];
+      if (password_verify($passInput, $hash)) {
+        $cocok = true;
+        //upgrade otomatis jika hash lama perlu diperbarui
+        if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
+          $baru = password_hash($passInput, PASSWORD_DEFAULT);
+          $up = $conn->prepare("UPDATE user SET password=? WHERE id=?");
+          $up->bind_param("si", $baru, $row['id']);
+          $up->execute();
+          $up->close();
+        }
+      } elseif (preg_match('/^[a-f0-9]{32}$/i', $hash) && hash_equals(strtolower($hash), md5($passInput))) {
+        //akun lama dari database versi md5: terima sekali lalu ganti ke password_hash()
+        $cocok = true;
+        $baru = password_hash($passInput, PASSWORD_DEFAULT);
+        $up = $conn->prepare("UPDATE user SET password=? WHERE id=?");
+        $up->bind_param("si", $baru, $row['id']);
+        $up->execute();
+        $up->close();
+      }
     }
-    exit;
+
+    if ($cocok) {
+      //cegah session fixation, lalu simpan username dalam session
+      session_regenerate_id(true);
+      $_SESSION['username'] = $row['username'];
+      header("location:admin.php");
+      exit;
+    }
+    //jika data tidak cocok, tetap di halaman login dengan pesan umum
+    $pesan = "Username atau password salah!";
   }
 }
 ?>
@@ -94,6 +102,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
               <p>My Daily Journal</p>
               <hr />
             </div>
+            <?php if ($pesan != "") { ?>
+              <div class="alert alert-danger py-2" role="alert"><?= e($pesan) ?></div>
+            <?php } ?>
             <form action="" method="post" id="loginForm">
               <input
                 type="text"
@@ -118,8 +129,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       </div>
     </div>
   </div>
-
-  <?php echo $pesan; ?>
 
   <script>
     document.getElementById("loginForm").addEventListener("submit", function(event) {

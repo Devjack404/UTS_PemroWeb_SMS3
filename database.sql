@@ -8,14 +8,14 @@ CREATE TABLE IF NOT EXISTS user (
   id INT(11) NOT NULL AUTO_INCREMENT,
   username VARCHAR(50) NOT NULL,
   password TEXT NOT NULL,
-  foto TEXT NOT NULL,
+  foto TEXT NULL,
   PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- akun demo: admin / Admin#2026 (disimpan dengan password_hash, bukan md5)
 -- akun lama bermd5 tetap bisa login dan otomatis di-upgrade ke password_hash saat login pertama
-INSERT INTO user (username, password, foto)
-SELECT 'admin', '$2y$10$GiFRGh4p30GmWOQVCPn/c.q0Ow5l5351q4EXj1UiMTWpIfaQkAQR6', ''
+INSERT INTO user (username, password)
+SELECT 'admin', '$2y$10$GiFRGh4p30GmWOQVCPn/c.q0Ow5l5351q4EXj1UiMTWpIfaQkAQR6'
 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM user WHERE username = 'admin');
 

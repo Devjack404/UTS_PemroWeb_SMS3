@@ -38,6 +38,30 @@ Letakkan foldernya sebagai `htdocs/pbw/latihan_php3`, sehingga `login.php` berad
 
 Windows: buka XAMPP Control Panel, klik **Start** pada Apache dan MySQL. Linux: `sudo /opt/lampp/lampp start`.
 
+#### Jika port 80 atau 3306 sudah dipakai program lain
+
+Gejalanya Apache gagal start (`Another web server is already running`) atau muncul `Connection failed`. Pindahkan Apache ke port **8080**.
+
+Windows: di XAMPP Control Panel klik **Config** pada Apache → `httpd.conf`, ubah `Listen 80` menjadi `Listen 8080`, simpan, lalu klik **Start**.
+
+Linux:
+
+```bash
+# pindahkan Apache ke port 8080 (cukup sekali)
+sudo sed -i 's/^Listen 80$/Listen 8080/' /opt/lampp/etc/httpd.conf
+
+# bebaskan port 3306 jika MariaDB/MySQL bawaan sistem sedang berjalan
+sudo systemctl stop mariadb
+
+# nyalakan MySQL dan Apache XAMPP
+sudo /opt/lampp/lampp startmysql
+sudo /opt/lampp/bin/apachectl -k start -E /opt/lampp/logs/error_log -DPHP
+```
+
+Jangan pakai `lampp start` atau `lampp startapache`: skripnya selalu mengecek port 80, jadi tetap gagal walaupun Apache sudah dipindah. Untuk mematikan, jalankan `sudo /opt/lampp/lampp stop`.
+
+Setelah pindah port, tambahkan `:8080` pada semua alamat di langkah 3 dan 4, contoh `http://localhost:8080/pbw/latihan_php3/`.
+
 ### 3. Import database
 
 1. Buka `http://localhost/phpmyadmin`.
@@ -64,9 +88,7 @@ sudo chown -R daemon /opt/lampp/htdocs/pbw/latihan_php3/img
 
 | Kendala | Solusi |
 |---|---|
-| Apache memakai port selain 80 (misalnya 8080) | Tambahkan port pada alamat, contoh `http://localhost:8080/pbw/latihan_php3/login.php` dan `http://localhost:8080/phpmyadmin` |
-| Apache atau MySQL gagal start | Matikan program lain yang memakai port yang sama (80, 443, atau 3306) |
-| Linux: muncul `Another web server is already running` karena port 80 dipakai program lain | Ubah `Listen 80` menjadi `Listen 8080` di `/opt/lampp/etc/httpd.conf`, lalu nyalakan Apache dengan `sudo /opt/lampp/bin/apachectl -k start -E /opt/lampp/logs/error_log -DPHP`. Skrip `lampp start` selalu mengecek port 80, jadi tetap gagal walaupun port sudah diganti. Buka alamatnya dengan `:8080` |
+| Apache atau MySQL gagal start | Port sedang dipakai program lain, lihat [bagian port di langkah 2](#jika-port-80-atau-3306-sudah-dipakai-program-lain) |
 | Muncul `Connection failed` | Pastikan MySQL aktif, lalu sesuaikan username dan password di `koneksi.php` (bawaan XAMPP: `root` tanpa password) |
 | Gambar gagal diunggah (`there was an error uploading your file`) | Pastikan Apache punya izin menulis ke folder `img` (lihat langkah 3) |
 | Muncul `Not Found` | Periksa nama dan letak folder di `htdocs` |

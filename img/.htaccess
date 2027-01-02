@@ -1,0 +1,5 @@
+# Folder gambar: jangan pernah jalankan skrip server di sini
+<FilesMatch "\.(php|phtml|php[0-9]*|phar|pl|py|cgi)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes -ExecCGI

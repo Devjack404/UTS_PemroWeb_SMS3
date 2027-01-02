@@ -1,6 +1,15 @@
 <?php
 //menyertakan code dari file koneksi
 include "koneksi.php";
+include "partials/article_cards.php";
+
+//daftar tag untuk tombol filter, dan bulan terakhir yang punya data mood untuk kalender
+$semuaTag = ambil_semua_tag($conn);
+$bulanMood = date('Y-m');
+$qb = $conn->query("SELECT DATE_FORMAT(MAX(a.tanggal), '%Y-%m') AS bln FROM article a JOIN article_ai ai ON ai.article_id = a.id");
+if ($qb && ($rb = $qb->fetch_assoc()) && $rb['bln']) {
+    $bulanMood = $rb['bln'];
+}
 ?>
 <!doctype html>
 <html lang="en">
@@ -10,23 +19,71 @@ include "koneksi.php";
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>My Daily Journal</title>
   <link rel="icon" href="img/logo.png" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+ <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
     integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    .font {
+      font-family: "Press Start 2P", system-ui;
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    .font2 {
+      font-family: "VT323", monospace;
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    .gallery-carousel {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .gallery-inner {
+      height: 350px;
+      overflow: hidden;
+    }
+
+    .gallery-item {
+      height: 100%;
+    }
+
+    .gallery-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    @media (max-width: 576px) {
+      .gallery-inner {
+        height: 240px;
+      }
+    }
+  </style>
 </head>
 
 <body>
   <!-- awal navigasi -->
-  <nav class="navbar navbar-expand-lg bg-body-tertiary sticky-top shadow-sm">
+  <nav class="navbar navbar-expand-lg bg-body-tertiary sticky-top border-bottom border-3 border-dark">
     <div class="container">
-      <a class="navbar-brand fw-bold text-danger" href="#">My Daily Journal</a>
+      <a class="font2 navbar-brand fs-3" href="#">My daily Journey</a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
         aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="navbar-nav ms-auto mb-2 mb-lg-0 text-dark">
-          <li class="nav-item">
+        <ul class="font2 navbar-nav ms-auto mb-2 mb-lg-0 text-dark gap-3">
+          <li class="nav-item-a border border-3 border-dark">
             <a class="nav-link" href="#">Home</a>
           </li>
           <li class="nav-item">
@@ -34,6 +91,9 @@ include "koneksi.php";
           </li>
           <li class="nav-item">
             <a class="nav-link" href="#gallery">Gallery</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#mood">Mood</a>
           </li>
 
           <li class="nav-item">
@@ -49,12 +109,9 @@ include "koneksi.php";
         </ul>
 
         <!-- Tombol Theme Switcher -->
-        <div class="d-flex gap-1 ms-2">
-          <button id="btnDark" onclick="setDarkTheme()" class="btn btn-sm btn-danger">
-            <i class="bi bi-moon-stars-fill"></i> Dark
-          </button>
-          <button id="btnLight" onclick="setLightTheme()" class="btn btn-sm btn-warning">
-            <i class="bi bi-sun-fill"></i> Light
+        <div class="d-flex ms-2">
+          <button id="btnTheme" type="button" onclick="toggleTheme()" class="btn btn-sm btn-danger">
+            <i class="bi bi-moon-stars-fill"></i>
           </button>
         </div>
 
@@ -64,15 +121,15 @@ include "koneksi.php";
   <!-- akhir navigasi -->
 
   <!-- awal hero -->
-  <section id="hero" class="text-center p-5 bg-danger-subtle text-sm-start">
+  <section id="hero" class="text-center p-5 text-sm-start bg-danger-subtle border-bottom border-3 border-dark ">
     <div class="container">
-      <div class="d-sm-flex flex-sm-row-reverse align-items-center">
-        <img src="img/banner.jpg" class="img-fluid" width="300" alt="Banner" />
+      <div class="d-sm-flex flex-sm-row-reverse align-items-center justify-content-between">
+        <img src="img/karakter.png" class="img-fluid" width="300" alt="Banner" />
         <div>
-          <h1 class="fw-bold display-4">
+          <h1 class="font2 fw-bold display-4">
             Create Memories, Save Memories, Everyday
           </h1>
-          <h4 class="lead display-6">
+          <h4 class="font2 lead display-6">
             Mencatat semua kegiatan sehari-hari yang ada tanpa terkecuali
           </h4>
           <p class="mt-3 mb-0 fw-semibold">
@@ -89,65 +146,46 @@ include "koneksi.php";
   <!-- akhir hero -->
 
   <!-- awal artikel -->
-  <section id="article" class="text-center p-5">
+  <section id="article" class="text-center p-5 border-bottom border-3  border-dark">
     <div class="container">
-      <h1 class="fw-bold display-4 pb-3">Article</h1>
-      <div class="row row-cols-1 row-cols-md-3 g-4 justify-content-center">
-        <?php
-        //query untuk mengambil data article, yang terbaru tampil lebih dulu
-        $sql = "SELECT * FROM article ORDER BY tanggal DESC";
-        $hasil = $conn->query($sql);
-
-        //ulangi card sebanyak jumlah data article
-        while ($row = $hasil->fetch_assoc()) {
-        ?>
-        <!-- col begin -->
-        <div class="col">
-          <div class="card h-100">
-            <?php if ($row['gambar'] != '') { ?>
-            <img src="img/<?= htmlspecialchars($row['gambar']) ?>" class="card-img-top" alt="<?= htmlspecialchars($row['judul']) ?>" />
-            <?php } ?>
-            <div class="card-body">
-              <h5 class="card-title"><?= htmlspecialchars($row['judul']) ?></h5>
-              <p class="card-text">
-                <?= nl2br(htmlspecialchars($row['isi'])) ?>
-              </p>
-            </div>
-            <div class="card-footer">
-              <small class="text-body-secondary"><?= $row['tanggal'] ?></small>
-            </div>
-          </div>
-        </div>
-        <!-- col end -->
-        <?php
-        }
-        ?>
+      <h1 class="font2 fw-bold display-4 pb-3">Article</h1>
+      <?php if (count($semuaTag) > 0) { ?>
+      <!-- filter tag hasil analisis AI / input manual -->
+      <div class="mb-4" role="group" aria-label="Filter artikel per tag">
+        <button type="button" class="btn btn-sm btn-danger btn-filter-tag me-1 mb-1" data-tag="" aria-pressed="true">Semua</button>
+        <?php foreach ($semuaTag as $tag => $jumlah) { ?>
+        <button type="button" class="btn btn-sm btn-outline-danger btn-filter-tag me-1 mb-1" data-tag="<?= e($tag) ?>" aria-pressed="false">#<?= e($tag) ?> (<?= (int)$jumlah ?>)</button>
+        <?php } ?>
+      </div>
+      <?php } ?>
+      <div id="daftarArtikel" class="font2 row row-cols-1 row-cols-md-3 g-4 justify-content-center">
+        <?php tampil_kartu_artikel($conn); ?>
       </div>
     </div>
   </section>
   <!-- akhir artikel -->
 
   <!-- awal galeri -->
-  <section id="gallery" class="text-center p-5 bg-danger-subtle">
+  <section id="gallery" class="text-center p-5 bg-danger-subtle border-bottom border-3  border-dark">
     <div class="container">
-      <h1 class="fw-bold display-4 pb-3">Gallery</h1>
-      <div id="carouselExample" class="carousel slide">
-        <div class="carousel-inner">
-          <div class="carousel-item active">
-            <img src="img/gal1.jpg" class="d-block w-100" alt="Gallery 1" />
+      <h1 class="font2 fw-bold display-4 pb-3">Gallery</h1>
+      <div id="carouselExample" class="carousel slide gallery-carousel">
+        <div class="carousel-inner gallery-inner">
+          <?php
+          //foto galeri dibaca dari database (dikelola lewat admin)
+          $qg = $conn->query("SELECT judul, gambar, alt_text FROM gallery ORDER BY tanggal DESC, id DESC");
+          $adaFoto = false;
+          while ($g = $qg->fetch_assoc()) {
+              $adaFoto = true;
+          ?>
+          <div class="carousel-item gallery-item <?= $adaFoto && !isset($sudahAktif) ? 'active' : '' ?>">
+            <img src="img/<?= e($g['gambar']) ?>" class="d-block w-100 gallery-img" alt="<?= e($g['alt_text'] ?: $g['judul']) ?>" />
+            <div class="carousel-caption d-none d-md-block"><span class="badge text-bg-dark"><?= e($g['judul']) ?></span></div>
           </div>
-          <div class="carousel-item">
-            <img src="img/gal2.jpg" class="d-block w-100" alt="Gallery 2" />
-          </div>
-          <div class="carousel-item">
-            <img src="img/gal3.jpg" class="d-block w-100" alt="Gallery 3" />
-          </div>
-          <div class="carousel-item">
-            <img src="img/gal4.jpg" class="d-block w-100" alt="Gallery 4" />
-          </div>
-          <div class="carousel-item">
-            <img src="img/gal5.jpg" class="d-block w-100" alt="Gallery 5" />
-          </div>
+          <?php $sudahAktif = true; } ?>
+          <?php if (!$adaFoto) { ?>
+          <div class="carousel-item gallery-item active p-5"><p class="text-body-secondary mb-0">Belum ada foto galeri.</p></div>
+          <?php } ?>
         </div>
         <button class="carousel-control-prev" type="button" data-bs-target="#carouselExample" data-bs-slide="prev">
           <span class="carousel-control-prev-icon" aria-hidden="true"></span>
@@ -162,44 +200,54 @@ include "koneksi.php";
   </section>
   <!-- akhir galeri -->
 
+  <!-- awal kalender mood -->
+  <section id="mood" class="text-center p-5 border-bottom border-3 border-dark">
+    <div class="font2 container">
+      <h1 class="fw-bold display-4 pb-3">Kalender Mood</h1>
+      <p class="text-body-secondary">Warna tiap tanggal menunjukkan mood jurnal hari itu (hasil analisis AI atau input manual).</p>
+      <div id="kalenderMood" class="mx-auto" style="max-width: 480px;" data-bulan="<?= e($bulanMood) ?>"></div>
+    </div>
+  </section>
+  <!-- akhir kalender mood -->
+
   <!-- awal jadwal kuliah -->
-  <section id="schedule" class="text-center p-5">
+  <section id="schedule" class="text-center border-bottom border-3 border-dark p-5 ">
     <div class="container">
-      <h1 class="fw-bold display-4 pb-4">Jadwal Kuliah &amp; Kegiatan Mahasiswa</h1>
+      <h1 class="font2 fw-bold display-4 pb-4">Jadwal Kuliah &amp; Kegiatan Mahasiswa</h1>
       <div class="row row-cols-1 row-cols-md-4 g-4 justify-content-center">
         <!-- Senin -->
         <div class="col">
-          <div class="card h-100 shadow-sm border-danger border-opacity-25">
-            <div class="card-header bg-danger text-white fw-bold">Senin</div>
+          <div class="card h-100 border border-3 border-dark">
+            <div class="card-header bg-primary text-white fw-bold font2">Senin</div>
             <div class="card-body d-flex flex-column justify-content-center">
               <div class="mb-2">
-                <h6 class="fw-bold text-danger mb-1">07.00 - 09.30</h6>
-                <p class="mb-1 fw-medium">Logika Informatika</p>
-                <small class="badge bg-danger-subtle text-danger-emphasis">Ruang H.3.8</small>
+                <h6 class="font2 fw-bold text-danger mb-1">07.00 - 09.30</h6>
+                <p class="font2 mb-1 fw-medium">Logika Informatika</p>
+                <small class="font2 badge bg-danger-subtle text-danger-emphasis">Ruang H.3.8</small>
               </div>
               <hr class="my-2 border-danger-subtle" />
               <div class="mb-2">
-                <h6 class="fw-bold text-danger mb-1">09.30 - 12.00</h6>
-                <p class="mb-1 fw-medium">Probabilitas dan Statistik</p>
-                <small class="badge bg-danger-subtle text-danger-emphasis">Ruang H.4.1</small>
+                <h6 class="font2 fw-bold text-danger mb-1">09.30 - 12.00</h6>
+                <p class="font2 mb-1 fw-medium">Probabilitas dan Statistik</p>
+                <small class="font2 badge bg-danger-subtle text-danger-emphasis">Ruang H.4.1</small>
               </div>
               <hr class="my-2 border-danger-subtle" />
               <div>
-                <h6 class="fw-bold text-danger mb-1">16.20 - 18.00</h6>
-                <p class="mb-1 fw-medium">Basis Data</p>
-                <small class="badge bg-danger-subtle text-danger-emphasis">Ruang H.4.9</small>
+                <h6 class="font2 fw-bold text-danger mb-1">16.20 - 18.00</h6>
+                <p class="font2 mb-1 fw-medium">Basis Data</p>
+                <small class="font2 badge bg-danger-subtle text-danger-emphasis">Ruang H.4.9</small>
               </div>
             </div>
           </div>
         </div>
         <!-- Selasa -->
         <div class="col">
-          <div class="card h-100 shadow-sm border-danger border-opacity-25">
-            <div class="card-header bg-danger text-white fw-bold">Selasa</div>
+          <div class="card h-100 border border-3 border-dark">
+            <div class="font2 card-header bg-danger text-white fw-bold">Selasa</div>
             <div class="card-body d-flex flex-column justify-content-center">
-              <div>
-                <h6 class="fw-bold text-danger mb-1">14.10 - 15.50</h6>
-                <p class="mb-1 fw-medium">Pemrograman Berbasis Web</p>
+              <div class="font2">
+                <h6 class="font2 fw-bold text-danger mb-1">14.10 - 15.50</h6>
+                <p class="font2 mb-1 fw-medium">Pemrograman Berbasis Web</p>
                 <small class="badge bg-danger-subtle text-danger-emphasis">Ruang H.7.1</small>
               </div>
             </div>
@@ -207,9 +255,9 @@ include "koneksi.php";
         </div>
         <!-- Rabu -->
         <div class="col">
-          <div class="card h-100 shadow-sm border-danger border-opacity-25">
-            <div class="card-header bg-danger text-white fw-bold">Rabu</div>
-            <div class="card-body d-flex flex-column justify-content-center">
+          <div class="card h-100 border border-3 border-dark">
+            <div class="font2 card-header bg-success text-white fw-bold">Rabu</div>
+            <div class="font2 card-body d-flex flex-column justify-content-center">
               <div class="mb-2">
                 <h6 class="fw-bold text-danger mb-1">09.30 - 12.00</h6>
                 <p class="mb-1 fw-medium">Rekayasa Perangkat Lunak</p>
@@ -226,9 +274,9 @@ include "koneksi.php";
         </div>
         <!-- Kamis -->
         <div class="col">
-          <div class="card h-100 shadow-sm border-danger border-opacity-25">
-            <div class="card-header bg-danger text-white fw-bold">Kamis</div>
-            <div class="card-body d-flex flex-column justify-content-center">
+          <div class="card h-100 border border-3 border-dark">
+            <div class="font2 card-header bg-info text-white fw-bold">Kamis</div>
+            <div class="font2 card-body d-flex flex-column justify-content-center">
               <div class="mb-2">
                 <h6 class="fw-bold text-danger mb-1">08.40 - 10.20</h6>
                 <p class="mb-1 fw-medium">Basis Data</p>
@@ -245,9 +293,9 @@ include "koneksi.php";
         </div>
         <!-- Jumat -->
         <div class="col">
-          <div class="card h-100 shadow-sm border-danger border-opacity-25">
-            <div class="card-header bg-danger text-white fw-bold">Jumat</div>
-            <div class="card-body d-flex flex-column justify-content-center">
+          <div class="card h-100 border border-3 border-dark">
+            <div class="font2 card-header bg-warning text-white fw-bold">Jumat</div>
+            <div class="font2 card-body d-flex flex-column justify-content-center">
               <div>
                 <h6 class="fw-bold text-danger mb-1">09.30 - 12.00</h6>
                 <p class="mb-1 fw-medium">Penambangan Data</p>
@@ -258,19 +306,19 @@ include "koneksi.php";
         </div>
         <!-- Sabtu -->
         <div class="col">
-          <div class="card h-100 shadow-sm border-danger border-opacity-25">
-            <div class="card-header bg-danger text-white fw-bold">Sabtu</div>
+          <div class="card h-100 border border-3 border-dark">
+            <div class="font2 card-header bg-secondary text-white fw-bold">Sabtu</div>
             <div class="card-body d-flex flex-column justify-content-center">
-              <p class="text-secondary mb-0 fw-semibold">Tidak Ada Jadwal</p>
+              <p class="font2 text-secondary mb-0 fw-semibold">Tidak Ada Jadwal</p>
             </div>
           </div>
         </div>
         <!-- Minggu -->
         <div class="col">
-          <div class="card h-100 shadow-sm border-danger border-opacity-25">
-            <div class="card-header bg-danger text-white fw-bold">Minggu</div>
+          <div class="card h-100 border border-3 border-dark">
+            <div class="font2 card-header bg-dark text-white fw-bold">Minggu</div>
             <div class="card-body d-flex flex-column justify-content-center">
-              <p class="text-secondary mb-0 fw-semibold">Tidak Ada Jadwal</p>
+              <p class="font2 text-secondary mb-0 fw-semibold">Tidak Ada Jadwal</p>
             </div>
           </div>
         </div>
@@ -280,17 +328,17 @@ include "koneksi.php";
   <!-- akhir jadwal kuliah -->
 
   <!-- awal profil -->
-  <section id="profile" class="p-5 bg-danger-subtle">
+  <section id="profile" class="p-5 bg-danger-subtle border-bottom border-3 border-dark">
     <div class="container">
-      <h1 class="fw-bold display-4 pb-4 text-center">Profil Mahasiswa</h1>
+      <h1 class="font2 fw-bold display-4 pb-4 text-center">Profil Mahasiswa</h1>
       <div class="d-flex flex-column flex-md-row align-items-center justify-content-center gap-4">
         <div class="text-center">
           <img src="img/profile.png" alt="Juan Richard Samarera Sabarofek"
-            class="rounded-circle shadow border border-4 border-white img-fluid"
+            class="rounded-circle shadow border border-4 border-dark img-fluid"
             style="width: 220px; height: 220px; object-fit: cover; object-position: center;" />
         </div>
-        <div class="card shadow-sm border-0" style="max-width: 550px; width: 100%;">
-          <div class="card-body p-4">
+        <div class="card border border-3 border-dark" style="max-width: 550px; width: 100%;">
+          <div class="font2 card-body p-4">
             <h4 class="card-title fw-bold text-center text-md-start mb-1 text-danger">
               Juan Richard Samarera Sabarofek
             </h4>
@@ -377,6 +425,7 @@ include "koneksi.php";
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
     crossorigin="anonymous"></script>
+  <script src="assets/js/smart-journal.js"></script>
 
   <!-- Theme Switcher CSS -->
   <style>
@@ -389,16 +438,25 @@ include "koneksi.php";
     /* Navbar */
     body.dark-theme .navbar {
       background-color: #16213e !important;
-      border-bottom: 1px solid #0f3460 !important;
+      border-bottom-color: #0f3460 !important;
     }
     body.dark-theme .navbar-brand {
       color: #e05c5c !important;
     }
     body.dark-theme .nav-link {
-      color: #c8c8c8 !important;
+      color: #e0e0e0 !important;
     }
     body.dark-theme .nav-link:hover {
       color: #ffffff !important;
+    }
+    body.dark-theme .nav-item-a:hover .nav-link {
+      color: #1a1a2e !important;
+    }
+    body.dark-theme .navbar-toggler {
+      border-color: #c8c8c8 !important;
+    }
+    body.dark-theme .navbar-toggler-icon {
+      filter: invert(1);
     }
 
     /* Section background (menimpa bg-danger-subtle agar tidak terlalu merah di dark) */
@@ -436,10 +494,6 @@ include "koneksi.php";
     }
     body.dark-theme .card-text {
       color: #c0c0c0 !important;
-    }
-    body.dark-theme .card-header {
-      background-color: #c0392b !important;
-      color: #ffffff !important;
     }
     body.dark-theme .card-footer {
       background-color: #0f3460 !important;
@@ -489,9 +543,6 @@ include "koneksi.php";
     }
 
     /* Link warna merah di dark mode agar tetap terbaca */
-    body.dark-theme a.text-danger {
-      color: #ff7070 !important;
-    }
     body.dark-theme .text-danger {
       color: #ff7070 !important;
     }
@@ -504,9 +555,6 @@ include "koneksi.php";
     }
 
     /* Profile card */
-    body.dark-theme .card.shadow-sm {
-      background-color: #16213e !important;
-    }
     body.dark-theme .table-responsive {
       background-color: transparent !important;
     }
@@ -524,16 +572,48 @@ include "koneksi.php";
     body.dark-theme .bi-clock {
       color: #e05c5c !important;
     }
+
+    /* Header hari pada card jadwal kuliah tetap sama warnanya saat mode gelap */
+    body.dark-theme #schedule .card-header {
+      color: #ffffff !important;
+    }
+    body.dark-theme #schedule .card-header.bg-primary {
+      background-color: var(--bs-primary) !important;
+    }
+    body.dark-theme #schedule .card-header.bg-danger {
+      background-color: var(--bs-danger) !important;
+    }
+    body.dark-theme #schedule .card-header.bg-success {
+      background-color: var(--bs-success) !important;
+    }
+    body.dark-theme #schedule .card-header.bg-info {
+      background-color: var(--bs-info) !important;
+    }
+    body.dark-theme #schedule .card-header.bg-warning {
+      background-color: var(--bs-warning) !important;
+    }
+    body.dark-theme #schedule .card-header.bg-secondary {
+      background-color: var(--bs-secondary) !important;
+    }
+    body.dark-theme #schedule .card-header.bg-dark {
+      background-color: var(--bs-dark) !important;
+    }
   </style>
 
   <!-- Theme Switcher + Tanggal Jam + Scroll to Top JavaScript -->
   <script type="text/javascript">
     /* ---- THEME SWITCHER ---- */
-    function setDarkTheme() {
-      document.body.classList.add("dark-theme");
-    }
-    function setLightTheme() {
-      document.body.classList.remove("dark-theme");
+    function toggleTheme() {
+      const btnTheme = document.getElementById("btnTheme");
+      const isDark = document.body.classList.toggle("dark-theme");
+
+      if (isDark) {
+        btnTheme.className = "btn btn-sm btn-warning";
+        btnTheme.innerHTML = '<i class="bi bi-sun-fill"></i> ';
+      } else {
+        btnTheme.className = "btn btn-sm btn-danger";
+        btnTheme.innerHTML = '<i class="bi bi-moon-stars-fill"></i>';
+      }
     }
 
     /* ---- TANGGAL & JAM REAL TIME ---- */

@@ -1,0 +1,13 @@
+# kredensial dan API key: JANGAN di-commit
+config.php
+
+# file unggahan baru (gambar bawaan di img/ tetap ikut repo)
+img/[0-9]*.jpg
+img/[0-9]*.jpeg
+img/[0-9]*.png
+img/[0-9]*.gif
+
+# berkas editor / OS
+.vscode/
+.idea/
+.DS_Store

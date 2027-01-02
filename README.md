@@ -1,171 +1,91 @@
-# My Daily Journal
+# Smart Journal (My Daily Journal + fitur AI)
 
-Website sederhana untuk menampilkan aktivitas dan kegiatan sehari-hari mahasiswa, dilengkapi dengan login dan halaman admin untuk mengelola artikel menggunakan PHP dan Bootstrap 5.
+Web Daily Journal untuk mencatat kegiatan sehari-hari, dilengkapi **fitur AI tambahan**: analisis otomatis tiap artikel (tag topik, mood, kata suasana, ringkasan TL;DR), generator draf artikel dari poin singkat, serta refleksi bulanan. Tag dipakai untuk memfilter artikel di halaman publik, dan mood beserta refleksi bulanan tampil di kalender bulanan.
+
+Proyek Akhir Pemrograman Web 2026. **AI hanya fitur tambahan**: seluruh fungsi utama tetap berjalan saat AI dimatikan.
+
+Teknologi: HTML, CSS, JavaScript (AJAX), PHP native, MySQL/MariaDB, Bootstrap 5.3.
 
 ## Fitur
 
-- Artikel ditampilkan dinamis dari database, serta galeri kegiatan
-- Jadwal kuliah
-- Profil mahasiswa
-- Tampilan dark mode dan light mode
-- Menampilkan tanggal dan jam secara real-time
-- Tombol kembali ke atas
-- Menu navigasi **Login** yang mengarah ke `login.php`
-- Form login dengan validasi client-side (JavaScript) dan server-side (PHP)
-- Autentikasi login ke database MySQL/MariaDB (prepared statement, password md5)
-- Halaman admin yang dilindungi session, serta logout
-- Dashboard berisi jumlah artikel
-- Tambah, edit, dan hapus artikel lewat modal Bootstrap, termasuk unggah gambar (JPG, JPEG, PNG, GIF, maksimal 500 KB)
+**Aplikasi dasar (tanpa AI)**
 
-## Cara Menjalankan Project
+- Halaman publik: artikel dan galeri dinamis dari database, jadwal kuliah, profil, dark/light mode, jam real-time
+- Login dengan `password_hash()`, session, logout, halaman admin terlindungi
+- CRUD artikel (modal Bootstrap, unggah gambar, pencarian langsung via AJAX)
+- CRUD galeri (tambah, edit, hapus foto, teks alternatif)
+- Dashboard: jumlah artikel, galeri, artikel yang dianalisis AI, kegagalan AI
 
-Yang dibutuhkan: [XAMPP](https://www.apachefriends.org/) (Apache, PHP, dan MySQL). Koneksi internet diperlukan untuk memuat Bootstrap dari CDN.
+**Fitur AI (Smart Journal)**
 
-### 1. Salin project ke `htdocs`
+- **Auto-tagging, mood, kata suasana & ringkasan TL;DR** per artikel (`ai/analyze.php`) → tersimpan di tabel `article_ai`, lengkap dengan fallback input manual (`ai/manual.php`)
+- **Filter artikel per tag** (`public_filter.php`) dan **kalender mood bulanan** (`mood_calendar.php`) di halaman publik (hanya membaca database, tidak memanggil API AI)
+- **Generator Draf Artikel AI** (`ai/draft.php`): ubah poin singkat menjadi draf judul dan isi artikel di modal Tambah Artikel (tanpa tabel baru, tetap bisa diedit manual sebelum disimpan)
+- **Refleksi Bulanan AI** (`ai/reflect.php`): merangkum artikel 1 bulan menjadi 1 paragraf refleksi di bawah kalender mood (disimpan di tabel `monthly_reflection`, dengan fallback input manual)
+- **Halaman AI Log** (`ailog.php`) dan **statistik AI** di dashboard admin (`dashboard.php`): mencatat setiap panggilan AI beserta status, kode HTTP, durasi, dan pesan error
+- Provider: Gemini (utama, default `gemini-3.5-flash-lite`) atau Groq (cadangan), API key disimpan aman di `config.php` (tidak ikut repo)
 
-Unduh project ini (**Code → Download ZIP**, lalu ekstrak) atau clone:
+## Setup & Cara Menjalankan
 
-```bash
-git clone https://github.com/Devjack404/UTS_PemroWeb_SMS3.git latihan_php3
+Panduan lengkap tersedia di **[INSTALL.md](INSTALL.md)** (import database, konfigurasi `config.php`, mendapatkan API key, dan deploy ke hosting).
+
+1. **Clone repositori** ke folder web server (`htdocs` pada XAMPP, `www` pada Laragon, atau `public_html` di hosting):
+   ```bash
+   git clone https://github.com/Devjack404/UTS_PemroWeb_SMS3.git
+   ```
+2. **Import database**: buat/pilih database di phpMyAdmin lalu import `database.sql`.
+   > **Catatan database:** skema terbaru di `database.sql` sudah mencakup tabel `user`, `article`, `gallery`, `article_ai`, `ai_log`, serta tabel **`monthly_reflection`** untuk fitur refleksi bulanan. Jika sebelumnya sudah pernah meng-import versi lama, import ulang `database.sql` (aman karena memakai `CREATE TABLE IF NOT EXISTS`) atau jalankan blok `CREATE TABLE IF NOT EXISTS monthly_reflection`.
+3. **Konfigurasi**: salin `config.example.php` menjadi `config.php`, lalu isi kredensial database dan pengaturan AI (`AI_ENABLED`, `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`).
+4. **Jalankan**: buka `http://localhost/UTS_PemroWeb_SMS3/` di browser (login admin lewat `/login.php`).
+
+Akun demo: `admin` / `Admin#2026`.
+
+## Struktur project
+
+```
+index.php              halaman publik (artikel, galeri, filter tag, kalender mood)
+login.php, logout.php  autentikasi (password_hash / password_verify)
+admin.php              induk halaman admin (parameter page: dashboard, article, gallery, ailog)
+dashboard.php          isi menu Dashboard (statistik AI + form Refleksi Bulanan)
+article.php            isi menu Article (CRUD, Draf AI, Analisis AI, form manual)
+article_search.php     endpoint AJAX admin: daftar artikel + hasil AI (dilindungi CSRF)
+gallery.php            isi menu Gallery (CRUD galeri)
+ailog.php              isi menu AI Log (50 panggilan AI terakhir)
+public_filter.php      endpoint AJAX publik: kartu artikel, filter per tag
+mood_calendar.php      endpoint AJAX publik: kalender mood & refleksi satu bulan
+upload_foto.php        validasi dan unggah gambar (ukuran, ekstensi, MIME)
+koneksi.php            koneksi database (membaca config.php)
+helpers.php            escape output, token CSRF, respons JSON, ai_aktif()
+config.example.php     contoh konfigurasi (config.php dibuat sendiri, tidak ikut repo)
+ai/ai_client.php       satu-satunya file yang memanggil API AI (cURL) dan memakai API key
+ai/ai_parser.php       menyusun prompt dan memvalidasi balasan JSON AI (tagging, draf, refleksi)
+ai/ai_store.php        simpan/ambil hasil di tabel article_ai dan monthly_reflection
+ai/ai_log.php          mencatat panggilan ke tabel ai_log
+ai/analyze.php         endpoint AJAX: analisis satu artikel (tag, mood, TL;DR)
+ai/manual.php          endpoint AJAX: simpan tag/mood manual
+ai/draft.php           endpoint AJAX: generator draf judul & isi artikel dari poin singkat
+ai/reflect.php         endpoint AJAX: refleksi bulanan AI & simpan manual
+partials/              potongan tampilan bersama (article_cards.php)
+assets/js/             JavaScript halaman publik (smart-journal.js)
+database.sql           struktur database dan data awal (termasuk monthly_reflection)
+docs/                  dokumentasi teknis dan user guide
 ```
 
-Letakkan foldernya sebagai `htdocs/pbw/latihan_php3`, sehingga `login.php` berada langsung di dalamnya.
+## Keamanan (ringkas)
 
-- Windows: `C:\xampp\htdocs\pbw\latihan_php3`
-- Linux: `/opt/lampp/htdocs/pbw/latihan_php3`
+- Semua query yang memakai input memakai **prepared statement**
+- Semua output ke HTML di-**escape** (`htmlspecialchars`); JavaScript memakai `textContent` untuk pesan
+- **API key dan kredensial database tidak ada di repo** (`config.php` di `.gitignore`)
+- Password memakai **`password_hash()`**, `session_regenerate_id()` setelah login
+- **Token CSRF** di semua form admin dan endpoint AJAX (termasuk `article_search.php`, `ai/analyze.php`, `ai/manual.php`, `ai/draft.php`, `ai/reflect.php`)
+- Endpoint AJAX admin wajib login; upload dicek ekstensi, ukuran, dan MIME asli; folder `img/` tidak boleh menjalankan PHP
+- Panggilan AI hanya lewat PHP (server), browser tidak pernah melihat API key
 
-### 2. Nyalakan Apache dan MySQL
+## Dokumentasi
 
-Windows: buka XAMPP Control Panel, klik **Start** pada Apache dan MySQL. Linux: `sudo /opt/lampp/lampp start`.
+- [Dokumentasi teknis](docs/dokumentasi-teknis.md): arsitektur, alur, rancangan database, integrasi AI
+- [User guide](docs/user-guide.md): cara memakai aplikasi dan fitur AI
 
-#### Jika port 80 atau 3306 sudah dipakai program lain
+## Pengujian
 
-Gejalanya Apache gagal start (`Another web server is already running`) atau muncul `Connection failed`. Pindahkan Apache ke port **8080**.
-
-Windows: di XAMPP Control Panel klik **Config** pada Apache → `httpd.conf`, ubah `Listen 80` menjadi `Listen 8080`, simpan, lalu klik **Start**.
-
-Linux:
-
-```bash
-# pindahkan Apache ke port 8080 (cukup sekali)
-sudo sed -i 's/^Listen 80$/Listen 8080/' /opt/lampp/etc/httpd.conf
-
-# bebaskan port 3306 jika MariaDB/MySQL bawaan sistem sedang berjalan
-sudo systemctl stop mariadb
-
-# nyalakan MySQL dan Apache XAMPP
-sudo /opt/lampp/lampp startmysql
-sudo /opt/lampp/bin/apachectl -k start -E /opt/lampp/logs/error_log -DPHP
-```
-
-Jangan pakai `lampp start` atau `lampp startapache`: skripnya selalu mengecek port 80, jadi tetap gagal walaupun Apache sudah dipindah. Untuk mematikan, jalankan `sudo /opt/lampp/lampp stop`.
-
-Setelah pindah port, tambahkan `:8080` pada semua alamat di langkah 3 dan 4, contoh `http://localhost:8080/pbw/latihan_php3/`.
-
-### 3. Import database
-
-1. Buka `http://localhost/phpmyadmin`.
-2. Pilih menu **Import**, pilih file `webdailyjournal.sql`, lalu klik **Import** / **Go**.
-
-Database `webdailyjournal`, tabel `user` dan `article`, akun awal, dan 5 artikel awal dibuat otomatis. Jika database dari latihan sebelumnya sudah ada, import ulang file ini aman: tabel `article` ditambahkan tanpa mengubah data `user`.
-
-Khusus Linux: beri Apache izin menulis ke folder gambar supaya unggah dan hapus gambar berhasil.
-
-```bash
-sudo chown -R daemon /opt/lampp/htdocs/pbw/latihan_php3/img
-```
-
-### 4. Buka di browser
-
-- Halaman utama: `http://localhost/pbw/latihan_php3/`
-- Login admin: `http://localhost/pbw/latihan_php3/login.php`
-
-| Username | Password |
-|---|---|
-| `admin` | `123456` |
-
-### Jika ada kendala
-
-| Kendala | Solusi |
-|---|---|
-| Apache atau MySQL gagal start | Port sedang dipakai program lain, lihat [bagian port di langkah 2](#jika-port-80-atau-3306-sudah-dipakai-program-lain) |
-| Muncul `Connection failed` | Pastikan MySQL aktif, lalu sesuaikan username dan password di `koneksi.php` (bawaan XAMPP: `root` tanpa password) |
-| Gambar gagal diunggah (`there was an error uploading your file`) | Pastikan Apache punya izin menulis ke folder `img` (lihat langkah 3) |
-| Muncul `Not Found` | Periksa nama dan letak folder di `htdocs` |
-| Kode PHP tampil sebagai teks atau file terunduh | Buka lewat `http://localhost/...`, bukan dengan klik ganda file atau Live Server |
-
-## Pengujian Login
-
-Akun awal: username `admin`, password `123456`.
-
-1. **Input kosong**: muncul peringatan dan login tidak diproses.
-2. **Username atau password salah**: tetap di halaman login.
-3. **Username dan password benar**: dialihkan ke `admin.php` dan tampil Dashboard.
-4. **Membuka `login.php` saat sudah login**: langsung dialihkan ke `admin.php`.
-5. **Klik Logout**: kembali ke halaman login, dan `admin.php` tidak bisa diakses lagi.
-
-## Pengujian Artikel
-
-Login, lalu buka menu **Article**.
-
-1. **Tambah**: klik **Tambah Article**, isi form, lalu simpan. Artikel muncul di tabel dan di halaman utama.
-2. **Edit**: klik ikon pensil. Jika gambar baru tidak dipilih, gambar lama tetap dipakai. Jika diganti, file gambar lama dihapus.
-3. **Hapus**: klik ikon silang, lalu konfirmasi. Data dan file gambarnya di folder `img` ikut terhapus.
-4. **File bukan gambar atau lebih dari 500 KB**: muncul pesan penolakan dan data tidak disimpan.
-
-## Teknologi
-
-- HTML
-- PHP
-- MySQL / MariaDB
-- Bootstrap 5.3.8
-- Bootstrap Icons
-- CSS
-- JavaScript
-
-## Struktur Project
-
-- `index.php` — Halaman utama My Daily Journal, artikelnya dibaca dari database (memuat menu `Login` pada navbar)
-- `login.php` — Halaman form login beserta validasi JavaScript & autentikasi PHP
-- `admin.php` — Induk halaman admin, isinya ditentukan parameter `page`, hanya bisa diakses setelah login
-- `dashboard.php` — Isi menu Dashboard (jumlah artikel)
-- `article.php` — Isi menu Article (tabel, modal, dan proses tambah/edit/hapus)
-- `upload_foto.php` — Fungsi pengecekan dan unggah gambar
-- `logout.php` — Mengakhiri session lalu kembali ke halaman login
-- `koneksi.php` — Konfigurasi koneksi database
-- `webdailyjournal.sql` — Struktur database, user awal, dan artikel awal
-- `img/` — Aset gambar dan icon (`logo.png`, `banner.jpg`, `keg1.jpg`–`keg5.jpg`, `gal1.jpg`–`gal5.jpg`, `profile.png`)
-
-## Database
-
-Nama database: `webdailyjournal`, dengan dua tabel.
-
-### Tabel `user`
-
-| Kolom | Tipe | Keterangan |
-|---|---|---|
-| `id` | `INT(11)` | Primary key, auto increment |
-| `username` | `VARCHAR(50)` | Nama pengguna |
-| `password` | `TEXT` | Hash md5 dari password |
-| `foto` | `TEXT` | Belum dipakai (dikosongkan) |
-
-### Tabel `article`
-
-| Kolom | Tipe | Keterangan |
-|---|---|---|
-| `id` | `INT(11)` | Primary key, auto increment |
-| `judul` | `TEXT` | Judul artikel |
-| `isi` | `TEXT` | Isi artikel |
-| `gambar` | `TEXT` | Nama file gambar di folder `img` |
-| `tanggal` | `DATETIME` | Waktu artikel terakhir disimpan |
-| `username` | `VARCHAR(50)` | User yang menyimpan artikel |
-
-> md5 dipakai mengikuti materi perkuliahan. Untuk aplikasi sungguhan, gunakan `password_hash()` dan `password_verify()`.
-
-## Alur Login dan Session
-
-1. Form di `login.php` mengirim username dan password dengan method POST.
-2. Password di-hash dengan md5, lalu dicocokkan ke tabel `user` memakai prepared statement.
-3. Jika cocok, username disimpan di `$_SESSION['username']` dan halaman dialihkan ke `admin.php`. Jika tidak, kembali ke `login.php`.
-4. `admin.php` memeriksa session. Tanpa session, pengunjung dialihkan ke `login.php`.
-5. `logout.php` menghancurkan session lalu mengalihkan ke `login.php`.
+Skenario uji (termasuk uji tanpa AI dan uji kegagalan API) ada di bagian akhir [dokumentasi teknis](docs/dokumentasi-teknis.md).

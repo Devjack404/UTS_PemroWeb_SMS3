@@ -36,3 +36,38 @@ function ai_tandai_gagal($conn, $article_id)
         $stmt->close();
     }
 }
+
+//simpan (atau perbarui) refleksi bulanan ke tabel monthly_reflection
+function ai_simpan_refleksi($conn, $bulan, $ringkasan, $sumber, $model)
+{
+    $stmt = $conn->prepare("INSERT INTO monthly_reflection (bulan, ringkasan, sumber, model, updated_at)
+                            VALUES (?,?,?,?,NOW())
+                            ON DUPLICATE KEY UPDATE
+                              ringkasan=VALUES(ringkasan), sumber=VALUES(sumber),
+                              model=VALUES(model), updated_at=NOW()");
+    if (!$stmt) {
+        error_log("ai_simpan_refleksi gagal disiapkan: " . $conn->error);
+        return false;
+    }
+    $stmt->bind_param("ssss", $bulan, $ringkasan, $sumber, $model);
+    $ok = $stmt->execute();
+    if (!$ok) {
+        error_log("ai_simpan_refleksi gagal: " . $stmt->error);
+    }
+    $stmt->close();
+    return $ok;
+}
+
+//ambil refleksi bulanan dari tabel monthly_reflection (null jika belum ada)
+function ai_ambil_refleksi($conn, $bulan)
+{
+    $stmt = $conn->prepare("SELECT bulan, ringkasan, sumber, model, updated_at FROM monthly_reflection WHERE bulan=?");
+    if (!$stmt) {
+        return null;
+    }
+    $stmt->bind_param("s", $bulan);
+    $stmt->execute();
+    $hasil = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $hasil ?: null;
+}

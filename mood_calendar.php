@@ -4,6 +4,7 @@
  * Warna tanggal = mood artikel hari itu (jika ada lebih dari satu: mood terbanyak, seri -> artikel terbaru).
  */
 require_once "koneksi.php";
+require_once "ai/ai_store.php";
 
 header('Content-Type: text/html; charset=utf-8');
 
@@ -102,3 +103,17 @@ $kelas = ['positif' => 'text-bg-success', 'netral' => 'text-bg-secondary', 'nega
   <span class="badge text-bg-secondary ms-2">net</span> netral
   <span class="badge text-bg-danger ms-2">neg</span> negatif
 </div>
+<?php
+$refleksi = ai_ambil_refleksi($conn, $bulan);
+if ($refleksi && !empty($refleksi['ringkasan'])) {
+?>
+<div class="card text-start mt-3 border-danger-subtle">
+  <div class="card-body py-2 px-3">
+    <div class="small fw-semibold text-danger mb-1">
+      <i class="bi bi-stars"></i> Refleksi <?= e($namaBulan[$bln] . ' ' . $tahun) ?>
+      <span class="text-body-secondary fw-normal">(&middot; <?= $refleksi['sumber'] === 'ai' ? 'AI' : 'manual' ?>)</span>
+    </div>
+    <p class="small mb-0"><?= nl2br(e($refleksi['ringkasan'])) ?></p>
+  </div>
+</div>
+<?php } ?>

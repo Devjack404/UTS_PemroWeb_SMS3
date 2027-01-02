@@ -46,6 +46,14 @@
           <form method="post" action="" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <div class="modal-body">
+              <?php if (ai_aktif()) { ?>
+              <div class="mb-3 p-2 border rounded bg-body-tertiary">
+                <label for="poinDraf" class="form-label small fw-semibold mb-1"><i class="bi bi-stars text-danger"></i> Poin singkat (opsional, untuk Draf AI)</label>
+                <textarea class="form-control form-control-sm mb-2" id="poinDraf" rows="2" placeholder="Contoh: pagi kuliah basis data, siang diskusi kelompok, sore olahraga"></textarea>
+                <button type="button" class="btn btn-sm btn-outline-danger" id="btnBuatDraf"><i class="bi bi-stars"></i> Buat Draf AI</button>
+                <div id="draftNotice" class="small mt-2"></div>
+              </div>
+              <?php } ?>
               <div class="mb-3">
                 <label for="judul" class="form-label">Judul</label>
                 <input type="text" class="form-control" id="judul" name="judul" placeholder="Tuliskan Judul Artikel" required>
@@ -72,12 +80,15 @@
 </div>
 
 <script>
+  const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
   function loadData(keyword = '') {
     $.ajax({
       url: "article_search.php",
       type: "POST",
       data: {
-        keyword: keyword
+        keyword: keyword,
+        csrf_token: csrfToken
       },
       success: function(data) {
         $("#result").html(data);
@@ -97,7 +108,46 @@
     }
   });
 
-  const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+  // tombol Buat Draf AI di modal Tambah Article
+  $("#btnBuatDraf").on("click", function() {
+    const tombol = $(this);
+    const notice = document.getElementById("draftNotice");
+    const poin = ($("#poinDraf").val() || "").trim();
+
+    if (poin.length < 5) {
+      notice.className = "small mt-2 text-warning";
+      notice.textContent = "Tuliskan poin singkat minimal 5 karakter.";
+      return;
+    }
+
+    tombol.prop("disabled", true).html('<span class="spinner-border spinner-border-sm"></span> Menyusun draf...');
+    notice.textContent = "";
+
+    $.ajax({
+      url: "ai/draft.php",
+      type: "POST",
+      dataType: "json",
+      data: { poin: poin, csrf_token: csrfToken },
+      success: function(res) {
+        if (res && res.ok && res.data) {
+          $("#judul").val(res.data.judul);
+          $("#isi").val(res.data.isi);
+          notice.className = "small mt-2 text-success";
+          notice.textContent = "Draf AI berhasil diisi. Silakan tinjau atau edit sebelum menyimpan.";
+        }
+      },
+      error: function(xhr) {
+        const pesan = xhr.responseJSON && xhr.responseJSON.pesan
+          ? xhr.responseJSON.pesan
+          : "Gagal membuat draf AI. Silakan tulis secara manual.";
+        notice.className = "small mt-2 text-danger";
+        notice.textContent = pesan;
+      },
+      complete: function() {
+        tombol.prop("disabled", false).html('<i class="bi bi-stars"></i> Buat Draf AI');
+      }
+    });
+  });
 
   // tampilkan pesan di atas tabel (teks biasa, bukan HTML, supaya aman)
   function tampilPesan(teks, jenis) {

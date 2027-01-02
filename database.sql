@@ -1,6 +1,6 @@
 -- Database untuk project Smart Journal (Web Daily Journal + fitur AI)
 -- Aman di-import berulang: tabel dibuat hanya jika belum ada, data awal hanya jika kosong.
-CREATE DATABASE IF NOT EXISTS webdailyjournal CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+-- CREATE DATABASE IF NOT EXISTS webdailyjournal CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE webdailyjournal;
 
 -- ===== user =====
@@ -109,4 +109,16 @@ CREATE TABLE IF NOT EXISTS ai_log (
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id),
   KEY idx_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ===== monthly_reflection (baru): refleksi bulanan hasil AI atau input manual =====
+CREATE TABLE IF NOT EXISTS monthly_reflection (
+  id INT(11) NOT NULL AUTO_INCREMENT,
+  bulan CHAR(7) NOT NULL,
+  ringkasan TEXT NOT NULL,
+  sumber ENUM('ai','manual') NOT NULL DEFAULT 'ai',
+  model VARCHAR(50) NOT NULL DEFAULT '',
+  updated_at DATETIME NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_bulan (bulan)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

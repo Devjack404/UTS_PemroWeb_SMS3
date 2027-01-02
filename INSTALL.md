@@ -34,7 +34,7 @@ Edit `config.php`:
 | `AI_ENABLED` | `true` untuk menyalakan fitur AI, `false` untuk mematikan |
 | `AI_PROVIDER` | `gemini` (utama) atau `groq` (cadangan) |
 | `AI_API_KEY` | API key dari provider (lihat bagian 4) |
-| `AI_MODEL` | Nama model free tier yang aktif, contoh `gemini-2.5-flash` atau `llama-3.3-70b-versatile`. Cek dokumentasi provider karena nama model bisa berubah |
+| `AI_MODEL` | Nama model free tier yang aktif, contoh `gemini-3.5-flash-lite` atau `llama-3.3-70b-versatile`. Cek dokumentasi provider karena nama model bisa berubah |
 
 `config.php` sudah ada di `.gitignore`. **Jangan pernah meng-commit-nya.** Di hosting, buat file ini langsung di server.
 

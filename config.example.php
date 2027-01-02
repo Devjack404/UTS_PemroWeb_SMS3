@@ -25,9 +25,9 @@ define('AI_API_KEY', '');
 
 // Nama model. Cek daftar model free tier terbaru di dokumentasi provider
 // karena nama model bisa berubah.
-//  - Gemini contoh: 'gemini-2.5-flash'
+//  - Gemini contoh: 'gemini-3.5-flash-lite'
 //  - Groq contoh:   'llama-3.3-70b-versatile'
-define('AI_MODEL', 'gemini-2.5-flash');
+define('AI_MODEL', 'gemini-3.5-flash-lite');
 
 // Batas waktu panggilan ke API AI (detik)
 define('AI_TIMEOUT', 15);

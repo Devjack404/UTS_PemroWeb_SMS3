@@ -7,6 +7,10 @@ if (!isset($_SESSION['username'])) {
     http_response_code(401);
     exit;
 }
+if (!csrf_valid()) {
+    http_response_code(403);
+    exit;
+}
 
 $keyword = $_POST['keyword'] ?? '';
 
@@ -26,6 +30,7 @@ $hasil = $stmt->get_result();
 
 $no = 1;
 while ($row = $hasil->fetch_assoc()) {
+    $id = (int)$row["id"];
     $safeKeyword = e($keyword);
     $judulRaw = e($row["judul"] ?? '');
     $tanggalRaw = e($row["tanggal"] ?? '');
@@ -128,32 +133,32 @@ while ($row = $hasil->fetch_assoc()) {
       <!-- Akhir Modal Manual -->
     </td>
     <td>
-      <a href="#" title="edit" class="badge rounded-pill text-bg-success" data-bs-toggle="modal" data-bs-target="#modalEdit<?= $row["id"] ?>"><i class="bi bi-pencil"></i></a>
-      <a href="#" title="delete" class="badge rounded-pill text-bg-danger" data-bs-toggle="modal" data-bs-target="#modalHapus<?= $row["id"] ?>"><i class="bi bi-x-circle"></i></a>
+      <a href="#" title="edit" class="badge rounded-pill text-bg-success" data-bs-toggle="modal" data-bs-target="#modalEdit<?= $id ?>"><i class="bi bi-pencil"></i></a>
+      <a href="#" title="delete" class="badge rounded-pill text-bg-danger" data-bs-toggle="modal" data-bs-target="#modalHapus<?= $id ?>"><i class="bi bi-x-circle"></i></a>
 
       <!-- Awal Modal Edit -->
-      <div class="modal fade" id="modalEdit<?= $row["id"] ?>" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalEditLabel<?= $row["id"] ?>" aria-hidden="true">
+      <div class="modal fade" id="modalEdit<?= $id ?>" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalEditLabel<?= $id ?>" aria-hidden="true">
         <div class="modal-dialog">
           <div class="modal-content">
             <div class="modal-header">
-              <h1 class="modal-title fs-5" id="modalEditLabel<?= $row["id"] ?>">Edit Article</h1>
+              <h1 class="modal-title fs-5" id="modalEditLabel<?= $id ?>">Edit Article</h1>
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="post" action="" enctype="multipart/form-data">
               <?= csrf_field() ?>
               <div class="modal-body">
                 <div class="mb-3">
-                  <label for="judul<?= $row["id"] ?>" class="form-label">Judul</label>
-                  <input type="hidden" name="id" value="<?= $row["id"] ?>">
-                  <input type="text" class="form-control" id="judul<?= $row["id"] ?>" name="judul" placeholder="Tuliskan Judul Artikel" value="<?= $judulRaw ?>" required>
+                  <label for="judul<?= $id ?>" class="form-label">Judul</label>
+                  <input type="hidden" name="id" value="<?= $id ?>">
+                  <input type="text" class="form-control" id="judul<?= $id ?>" name="judul" placeholder="Tuliskan Judul Artikel" value="<?= $judulRaw ?>" required>
                 </div>
                 <div class="mb-3">
-                  <label for="isi<?= $row["id"] ?>" class="form-label">Isi</label>
-                  <textarea class="form-control" id="isi<?= $row["id"] ?>" placeholder="Tuliskan Isi Artikel" name="isi" required><?= $isiRaw ?></textarea>
+                  <label for="isi<?= $id ?>" class="form-label">Isi</label>
+                  <textarea class="form-control" id="isi<?= $id ?>" placeholder="Tuliskan Isi Artikel" name="isi" required><?= $isiRaw ?></textarea>
                 </div>
                 <div class="mb-3">
-                  <label for="gambar<?= $row["id"] ?>" class="form-label">Ganti Gambar</label>
-                  <input type="file" class="form-control" id="gambar<?= $row["id"] ?>" name="gambar">
+                  <label for="gambar<?= $id ?>" class="form-label">Ganti Gambar</label>
+                  <input type="file" class="form-control" id="gambar<?= $id ?>" name="gambar">
                 </div>
                 <div class="mb-3">
                   <span class="form-label">Gambar Lama</span>
@@ -178,11 +183,11 @@ while ($row = $hasil->fetch_assoc()) {
       <!-- Akhir Modal Edit -->
 
       <!-- Awal Modal Hapus -->
-      <div class="modal fade" id="modalHapus<?= $row["id"] ?>" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalHapusLabel<?= $row["id"] ?>" aria-hidden="true">
+      <div class="modal fade" id="modalHapus<?= $id ?>" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalHapusLabel<?= $id ?>" aria-hidden="true">
         <div class="modal-dialog">
           <div class="modal-content">
             <div class="modal-header">
-              <h1 class="modal-title fs-5" id="modalHapusLabel<?= $row["id"] ?>">Konfirmasi Hapus Article</h1>
+              <h1 class="modal-title fs-5" id="modalHapusLabel<?= $id ?>">Konfirmasi Hapus Article</h1>
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="post" action="" enctype="multipart/form-data">
@@ -190,7 +195,7 @@ while ($row = $hasil->fetch_assoc()) {
               <div class="modal-body">
                 <div class="mb-3">
                   <span class="form-label">Yakin akan menghapus artikel "<strong><?= $judulRaw ?></strong>"?</span>
-                  <input type="hidden" name="id" value="<?= $row["id"] ?>">
+                  <input type="hidden" name="id" value="<?= $id ?>">
                   <input type="hidden" name="gambar" value="<?= e($row["gambar"] ?? '') ?>">
                 </div>
               </div>

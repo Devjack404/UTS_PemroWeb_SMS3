@@ -16,7 +16,7 @@ function ai_panggil($prompt)
     }
 
     $provider = defined('AI_PROVIDER') ? AI_PROVIDER : 'gemini';
-    $model    = defined('AI_MODEL') ? AI_MODEL : 'gemini-2.5-flash';
+    $model    = defined('AI_MODEL') ? AI_MODEL : 'gemini-3.5-flash-lite';
     $timeout  = defined('AI_TIMEOUT') ? (int)AI_TIMEOUT : 15;
 
     //AI_BASE_URL (opsional) hanya untuk pengujian/proxy; biarkan tidak didefinisikan di produksi
